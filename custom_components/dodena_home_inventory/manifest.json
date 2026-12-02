@@ -1,0 +1,20 @@
+{
+  "domain": "dodena_home_inventory",
+  "name": "DODENA Home Inventory",
+  "version": "0.1.8",
+  "config_flow": true,
+  "dependencies": [
+    "recorder",
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "codeowners": [
+    "@grchb-82"
+  ],
+  "documentation": "https://github.com/grchb-82/dodena_home_inventory",
+  "issue_tracker": "https://github.com/grchb-82/dodena_home_inventory/issues"
+}

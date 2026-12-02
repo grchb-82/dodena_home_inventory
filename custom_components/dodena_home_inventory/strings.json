@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure MariaDB",
+        "description": "Database: dodena_home_inventory. Use the dedicated database user.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connection failed",
+      "missing_driver": "No existing MariaDB driver found"
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "schema_version": {
+        "name": "Database schema"
+      },
+      "products": {
+        "name": "Products"
+      },
+      "low_stock": {
+        "name": "Low stock"
+      },
+      "locations": {
+        "name": "Locations"
+      }
+    }
+  }
+}

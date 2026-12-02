@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MariaDB einrichten",
+        "description": "Datenbank: dodena_home_inventory. Verwende den separaten Datenbankbenutzer.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "missing_driver": "Kein vorhandener MariaDB-Treiber gefunden"
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "schema_version": {
+        "name": "Datenbankschema"
+      },
+      "products": {
+        "name": "Artikel"
+      },
+      "low_stock": {
+        "name": "Nachbestellbedarf"
+      },
+      "locations": {
+        "name": "Lagerorte"
+      }
+    }
+  }
+}

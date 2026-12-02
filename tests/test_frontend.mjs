@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source = await readFile(new URL('../custom_components/dodena_home_inventory/frontend/categories.js', import.meta.url),'utf8');
+const {categoryPath,categoryMatches,sortedCategories}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const items=[{id:1,name:'Haushalt',parent_id:null},{id:2,name:'Filter',parent_id:1},{id:3,name:'Technik',parent_id:null},{id:4,name:'Filter',parent_id:3}];
+assert.equal(categoryPath(items,2),'Haushalt / Filter');
+assert.equal(categoryPath(items,4),'Technik / Filter');
+assert.equal(categoryMatches(items,2,'1'),true);
+assert.equal(categoryMatches(items,4,'1'),false);
+assert.equal(categoryMatches(items,null,'none'),true);
+assert.equal(categoryMatches(items,2,'none'),false);
+assert.deepEqual(sortedCategories(items).map(x=>x.id),[1,2,3,4]);
+assert.equal(categoryMatches([{id:1,parent_id:1}],1,'2'),false);
+console.log('8 frontend assertions passed');
