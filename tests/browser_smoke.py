@@ -16,9 +16,10 @@ with sync_playwright() as p:
     plan_url=data_url((root/'replenishment.js').read_text())
     automation_url=data_url((root/'automation.js').read_text())
     orders_url=data_url((root/'orders.js').read_text())
-    panel_url=data_url((root/'panel-v0111orders.js').read_text().replace('./categories.js?v=018',category_url).replace('./stock-advanced.js?v=0111',stock_url).replace('./orders.js?v=0111',orders_url).replace('./automation.js?v=0111',automation_url).replace('./replenishment.js?v=0110',plan_url))
-    html='''<script type="module">\nimport \'/panel-v0111orders.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v0111orders\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'0\',target_stock:\'1\'}];\npanel.hass={callWS:async m=>{if(m.type.endsWith('/orders/list'))return window.savedOrders||[];if(m.type.endsWith('/orders/create')){window.lastOrder=m.data;window.savedOrders=[{id:1,supplier_name:'Amazon',status:m.data.status,external_ref:m.data.external_ref,created_at:'2026-12-03',items:[{id:1,product_name:'Filter A',article_number:'ART-1',quantity:'3',received_quantity:'0',unit:'pcs',location_id:m.data.items[0].location_id}]}];return {id:1};}if(m.type.endsWith('/orders/receive')){window.lastReceipt=m.data;window.savedOrders[0].items[0].received_quantity=m.data.amount;window.savedOrders[0].status='partially_received';return {ok:true};}if(m.type.endsWith('/orders/status')){window.savedOrders[0].status=m.data.status;return {ok:true};}if(m.type.endsWith(\'/replenishment/list\'))return [{product_id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',stock:'0',pending:'0',need:window.planNeed||'4',blocked:false,scopes:[{location_id:null,stock:'0',min_stock:'2',target_stock:'4',need:window.planNeed||'4'}],options:[{id:10,supplier_id:20,sku:'B09DSY4Z2T',pack_size:'3',price:'14.44',packs:2,quantity:'6',total_price:'28.88'}]}];if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [{...products[0],qty:'5'}];if(m.type.endsWith(\'/stock/details\'))return {lots:[{id:1,product_id:1,location_id:1,quantity:'5',expires_on:'2027-01-01',batch_number:'A'}],policies:[],history:[]};if(m.type.endsWith(\'/stock/advanced\')){window.lastBooking=m.data;return {ok:true};}if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,supplier_id:20,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'''
-    page.set_content(html.replace('/panel-v0111orders.js',panel_url))
+    rules_url=data_url((root/'rules.js').read_text())
+    panel_url=data_url((root/'panel-v0112rules.js').read_text().replace('./categories.js?v=018',category_url).replace('./stock-advanced.js?v=0111',stock_url).replace('./orders.js?v=0111',orders_url).replace('./automation.js?v=0112',automation_url).replace('./replenishment.js?v=0110',plan_url).replace('./rules.js?v=0112',rules_url))
+    html='''<script type="module">\nimport \'/panel-v0112rules.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v0112rules\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'0\',target_stock:\'1\'}];\npanel.hass={states:{'binary_sensor.dishwasher':{state:'off'}},callWS:async m=>{if(m.type.endsWith('/rules/list'))return window.savedRules||[];if(m.type.endsWith('/rules/save')){window.lastRule=m.data;window.savedRules=[{...m.data,id:'r1',location_id:m.data.location_id||1}];return {id:'r1'};}if(m.type.endsWith('/rules/disable')){window.savedRules[0].enabled=false;return {id:'r1'};}if(m.type.endsWith('/rules/delete')){window.savedRules=[];return {id:'r1'};}if(m.type.endsWith('/orders/list'))return window.savedOrders||[];if(m.type.endsWith('/orders/create')){window.lastOrder=m.data;window.savedOrders=[{id:1,supplier_name:'Amazon',status:m.data.status,external_ref:m.data.external_ref,created_at:'2026-12-03',items:[{id:1,product_name:'Filter A',article_number:'ART-1',quantity:'3',received_quantity:'0',unit:'pcs',location_id:m.data.items[0].location_id}]}];return {id:1};}if(m.type.endsWith('/orders/receive')){window.lastReceipt=m.data;window.savedOrders[0].items[0].received_quantity=m.data.amount;window.savedOrders[0].status='partially_received';return {ok:true};}if(m.type.endsWith('/orders/status')){window.savedOrders[0].status=m.data.status;return {ok:true};}if(m.type.endsWith(\'/replenishment/list\'))return [{product_id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',stock:'0',pending:'0',need:window.planNeed||'4',blocked:false,scopes:[{location_id:null,stock:'0',min_stock:'2',target_stock:'4',need:window.planNeed||'4'}],options:[{id:10,supplier_id:20,sku:'B09DSY4Z2T',pack_size:'3',price:'14.44',packs:2,quantity:'6',total_price:'28.88'}]}];if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [{...products[0],qty:'5'}];if(m.type.endsWith(\'/stock/details\'))return {lots:[{id:1,product_id:1,location_id:1,quantity:'5',expires_on:'2027-01-01',batch_number:'A'}],policies:[],history:[]};if(m.type.endsWith(\'/stock/advanced\')){window.lastBooking=m.data;return {ok:true};}if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,supplier_id:20,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'''
+    page.set_content(html.replace('/panel-v0112rules.js',panel_url))
     page.locator('[data-page="categories"]').first.click()
     page.get_by_text('Haushalt / Filter',exact=True).wait_for()
     page.locator('#category-add').click()
@@ -91,8 +92,31 @@ with sync_playwright() as p:
     page.wait_for_function('window.lastBooking !== undefined')
     assert page.evaluate('window.lastBooking.destination_id')==2
     assert page.evaluate('window.lastBooking.amount')=='2'
+    page.locator('[data-page="automation"]').first.click()
+    page.locator('#rule-add').click()
+    page.locator('dialog input[name=name]').fill('Dishwasher tabs')
+    page.locator('dialog input[name=entity_id]').fill('binary_sensor.dishwasher')
+    page.locator('dialog input[name=from_state]').fill('off')
+    page.locator('dialog input[name=to_state]').fill('on')
+    page.locator('dialog select[name=article_number]').select_option('ART-1')
+    page.locator('dialog select[name=location_id]').select_option('2')
+    assert not page.locator('dialog input[name=enabled]').is_checked()
+    assert not page.locator('#rule-dest').is_visible()
+    page.locator('dialog button[type=submit]').click()
+    page.get_by_text('Dishwasher tabs',exact=True).wait_for()
+    assert page.evaluate('window.lastRule.enabled') is False
+    assert page.evaluate('window.lastRule.location_id')==2
+    page.locator('[data-rule-edit="r1"]').click()
+    page.locator('dialog input[name=enabled]').check()
+    page.locator('dialog button[type=submit]').click()
+    page.locator('[data-rule-disable="r1"]').click()
+    page.locator('[data-rule-disable="r1"]').wait_for(state='detached')
+    page.locator('[data-rule-delete="r1"]').click()
+    page.get_by_text('Keine Regeln eingerichtet.',exact=True).wait_for()
+    assert page.locator('header b').inner_text()=='HOME INVENTORY'
+    assert page.locator('header small').inner_text()=='by DODENA · v0.1.12'
     page.locator('[data-page="settings"]').first.click()
-    assert page.get_by_text('0.1.11',exact=True).is_visible()
+    assert page.get_by_text('0.1.12',exact=True).is_visible()
     assert not errors,errors
     browser.close()
-print('Chromium category CRUD, article and shopping filters, replenishment (including stale plan and duplicate protection), stock transfer, order capture, partial receipt, cancellation and version smoke passed')
+print('Chromium category CRUD, article and shopping filters, replenishment (including stale plan and duplicate protection), stock transfer, order capture, partial receipt, cancellation, graphical rules CRUD and version smoke passed')

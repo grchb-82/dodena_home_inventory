@@ -1,8 +1,8 @@
 # DODENA Home Inventory
 
-![DODENA](assets/dodena-smart-home.svg)
+![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.11**, Schema 11.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.12**, Schema 11.
 
 ## Funktionen
 
@@ -10,7 +10,8 @@ Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.11**, Sc
 - Bestandsbuchungen und automatische Nachbestellplanung mit Verpackungsgrößen und offenen Bestellmengen
 - Amazon-Warenkorblink, Kaufland über separaten Firefox-Connector (0.2.0), E-Mail-Händler mit Abhol- und Lieferoptionen
 - Bestellverwaltung mit Teillieferungen und native HA-Aktionen für Bestandsbuchungen
-- Scanner, Statistiken und grafischer Verbrauchsregel-Editor folgen.
+- Grafische Bestandsregeln mit HA-Zustandswechseln
+- Scanner und Statistiken folgen.
 
 ## Installation
 
@@ -97,3 +98,15 @@ Kein automatischer Kauf oder E-Mail-Versand. Amazon verwendet einen experimentel
 Fehlerberichte: https://github.com/grchb-82/dodena_home_inventory/issues
 
 Lizenz: [MIT](LICENSE) für den Quellcode und die Dokumentation. DODENA-Logo und Wortmarke (einschließlich Branding-Dateien) sind ausgenommen; es werden keine Markenrechte eingeräumt.
+
+## Grafische Bestandsregeln (v0.1.12)
+
+Unter **Automatisierung → Regel hinzufügen** eine HA-Entität, einen optionalen Ausgangszustand und den exakten Zielzustand (z. B. `off` → `on`) auswählen. Dann Artikel, Lagerort, Aktion und feste Menge festlegen. Regeln werden deaktiviert angelegt, sofern die Aktivierung nicht ausdrücklich ausgewählt wird. Vor Aktivierung den tatsächlichen Rohzustand prüfen.
+
+- Verbrauch, Wareneingang, Bestandssetzung, Umbuchung und Entsorgung nutzen die vorhandene transaktionssichere Buchungslogik, inklusive FEFO und Buchungsschlüsseln.
+- Kein Startauslöser, keine reine Attributänderung, kein Wechsel von oder zu `unknown`/`unavailable`. Ausfallzeiten werden nicht rückwirkend verarbeitet.
+- Beim Speichern wird der Standardlagerort aufgelöst und fest gespeichert. Bei MHD-/Chargenpflicht feste Werte angeben; dynamische Werte und komplexe Trigger weiterhin über native HA-Automationen konfigurieren.
+- Regeln werden in der HA-eigenen Storage-Datei `dodena_home_inventory.rules.<entry_id>` gespeichert. HA-Konfiguration zusätzlich zu MariaDB sichern. Schema 11 bleibt unverändert.
+- Letztes Ergebnis ist bis zum Neustart abrufbar (Aktualisieren); erfolgreiche Bewegungen bleiben dauerhaft im Bestandsjournal. Fehler werden protokolliert, nicht automatisch wiederholt. Deaktivieren/Löschen verhindert noch nicht gestartete Buchungen; bereits laufende Buchungen können abgeschlossen werden.
+- Eigene Inventory-Entitäten sind als Auslöser gesperrt. Indirekte Automationskreise und parallel erstellte HA-Automationen selbst vermeiden.
+- Die Integration liefert das Regal-Icon in 256/512 px und für den Panel-Header mit transparentem Hintergrund.

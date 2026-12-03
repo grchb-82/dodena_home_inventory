@@ -112,6 +112,8 @@ def register(hass):
             websocket_api.async_register_command(hass,command)
         from .order_websocket import COMMANDS
         for command in COMMANDS: websocket_api.async_register_command(hass,command)
+        from .rule_websocket import COMMANDS as RULE_COMMANDS
+        for command in RULE_COMMANDS: websocket_api.async_register_command(hass,command)
         hass.data[key]=True
 
 from .stock import list_stock, book_stock

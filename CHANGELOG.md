@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12
+- Grafische Bestandsregeln für HA-Zustandswechsel, persistente HA-Storage-Konfiguration, Aktivierung/Deaktivierung und letzte Ausführung.
+- Wiederverwendung des bestehenden Bestandsjournals, FEFO und Buchungsschlüsselschutz.
+- HOME INVENTORY-Wortmarke, by DODENA und neues Regal-Icon.
+- Schema 11 und MIT-Lizenz unverändert.
+
 ## 0.1.11
 - Bestellverwaltung mit Entwürfen, Bestellnummern, Status, Ziellagerorten, Teillieferungen und transaktionalem Wareneingang.
 - Offene Bestellmengen werden lagerortbezogen in der Nachbestellplanung berücksichtigt.

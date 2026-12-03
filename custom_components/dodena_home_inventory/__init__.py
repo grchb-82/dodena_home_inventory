@@ -7,6 +7,7 @@ from .database import initialize, snapshot
 from .panel import register_panel, remove_panel
 from .websocket import register as register_websocket
 from .services import register as register_services
+from .rules import RuleManager
 
 async def async_setup(hass, config):
     register_services(hass)
@@ -37,8 +38,12 @@ async def async_setup_entry(hass, entry):
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
         try:
             register_websocket(hass)
+            coordinator.rule_manager = RuleManager(hass, entry, coordinator)
+            await coordinator.rule_manager.start()
             await register_panel(hass)
         except Exception:
+            if hasattr(coordinator, "rule_manager"):
+                await coordinator.rule_manager.stop()
             await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
             raise
     except Exception:
@@ -49,6 +54,7 @@ async def async_setup_entry(hass, entry):
 async def async_unload_entry(hass, entry):
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
+    await entry.runtime_data.rule_manager.stop()
     remove_panel(hass)
     await hass.async_add_executor_job(entry.runtime_data.engine.dispose)
     return True
