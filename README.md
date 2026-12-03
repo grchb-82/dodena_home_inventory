@@ -2,14 +2,15 @@
 
 ![DODENA](assets/dodena-smart-home.svg)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.10**, Schema 10.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.11**, Schema 11.
 
 ## Funktionen
 
 - Artikelstammdaten, hierarchische Kategorien, Lagerorte und HA-Bereiche/Etagen
 - Bestandsbuchungen und automatische Nachbestellplanung mit Verpackungsgrößen und offenen Bestellmengen
 - Amazon-Warenkorblink, Kaufland über separaten Firefox-Connector (0.2.0), E-Mail-Händler mit Abhol- und Lieferoptionen
-- Bestellungen, Scanner, Statistiken und Automatisierung sind noch nicht vollständig implementiert.
+- Bestellverwaltung mit Teillieferungen und native HA-Aktionen für Bestandsbuchungen
+- Scanner, Statistiken und grafischer Verbrauchsregel-Editor folgen.
 
 ## Installation
 
@@ -20,7 +21,7 @@ Voraussetzungen: Home Assistant ab 2026.11 (vorgesehene Mindestversion, nicht au
 3. Home Assistant neu starten; unter Geräte & Dienste DODENA Home Inventory hinzufügen. Host (typisch `core-mariadb`), Port 3306, Benutzer und Passwort eingeben.
 4. Home Inventory in der Seitenleiste öffnen (Administrator).
 
-Beim Upgrade von v0.1.9 auf v0.1.10 bleibt Schema 10 unverändert. Von v0.1.8 oder älteren Versionen werden die bisherigen Migrationen automatisch ausgeführt. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
+Beim Upgrade auf v0.1.11 wird Schema 11 automatisch ergänzt; bestehende Daten bleiben erhalten. Auch ältere unterstützte Schemaversionen werden migriert. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
 
 ## Kategorien
 
@@ -34,19 +35,56 @@ Kategorien anlegen, bearbeiten, verschieben und unbenutzte Blattkategorien lösc
 - Umbuchungen und Stornos als gemeinsame Transaktion, Schutz vor negativen Beständen, Mengen in DECIMAL(14,3); Stück ganzzahlig. Inventur vergleicht den erwarteten mit dem aktuellen Bestand.
 - Letzte 200 Bewegungen mit Benutzer-ID, Bemerkung und Gegenbuchung für neue Buchungen. Alte Bewegungen bleiben erhalten, haben aber keine neuen Auditfelder und können nicht automatisch storniert werden.
 - Optionale Mindest-/Sollvorgaben pro Lagerbereich speichern. Die Nachbestellplanung berücksichtigt diese Vorgaben (siehe unten).
-- Inventur derzeit als Einzelbuchung je Bestandsposition; keine persistenten Sammelinventuren oder Inventurabschlüsse. Keine automatische FEFO-Verteilung über mehrere Chargen. Vollständige Bewegungsfilter und Paginierung folgen.
+- Inventur derzeit als Einzelbuchung je Bestandsposition; keine persistenten Sammelinventuren oder Inventurabschlüsse. Native Verbrauchs- und Umbuchungsaktionen verteilen per FEFO innerhalb des gewählten Lagerorts. Vollständige Bewegungsfilter und Paginierung folgen.
 
 ## Automatische Nachbestellplanung (v0.1.10)
 
 - In der Übersicht, im HA-Sensor Nachbestellbedarf und im Einkaufsfilter wird dieselbe Bedarfsberechnung genutzt. Aktualisieren lädt den Bedarf neu; die Planung ist keine verbindliche Reservierung.
 - Ohne Lagerbereichsvorgaben gilt die globale Artikelvorgabe: Istbestand plus offene Bestellmenge wird mit dem Mindestbestand verglichen. Bei Erreichen oder Unterschreiten wird die Differenz zum Sollbestand vorgeschlagen (mindestens null).
 - Sobald mindestens eine individuelle Lagerbereichsvorgabe existiert, ersetzt diese Menge von Vorgaben die globale Vorgabe für den Artikel. Bereiche ohne individuelle Vorgabe außerhalb dieser Teilbäume erzeugen keinen zusätzlichen globalen Bedarf. Bestände unterhalb eines Bereichs zählen mit; bei verschachtelten Vorgaben wird der zusätzliche Bedarf tieferer Ebenen zuerst ermittelt und bei den Eltern berücksichtigt, um Doppelmengen zu vermeiden.
-- Bei Bestellungen mit Status `ordered`, `shipped` oder `partially_received` zählt nur die noch nicht erhaltene Menge. Entwürfe, stornierte und erhaltene Bestellungen zählen nicht. Schema 10 kennt noch keinen Ziellagerort an Bestellpositionen: Bei lokalen Vorgaben und offenen Bestellmengen wird der rechnerische Bruttobedarf angezeigt, aber die automatische Übernahme gesperrt. Die eigentliche Bestellverwaltung (inklusive Erfassung der offenen Mengen) folgt in v0.1.11.
+- Bei Bestellungen mit Status `ordered`, `shipped` oder `partially_received` zählt nur die noch nicht erhaltene Menge. Entwürfe, stornierte und erhaltene Bestellungen zählen nicht. Schema 11 berücksichtigt den Ziellagerort und seine übergeordneten Bereiche. Bei alten offenen Bestellpositionen ohne Ziel bleibt die automatische lokale Übernahme gesperrt.
 - Im Einkauf über **Nachbestellvorschläge** die Bezugsquelle auswählen und **Auswahl übernehmen**. Mengen werden auf ganze Packungen aufgerundet. Bei mehreren vollständig bepreisten Angeboten wird der geringste hinterlegte Warenwert (ohne Versand) vorbelegt; bei einer einzigen gültigen Quelle ebenfalls. Bei mehreren Quellen mit unbekannten Preisen bleibt die Wahl offen. Die Auswahl lässt sich pro Artikel abwählen oder ändern.
 - Bestehende Einkaufspositionen werden nicht überschrieben; Artikel, die bereits in der Einkaufsliste stehen, werden nicht nochmals automatisch hinzugefügt. Bedarf und gewählte Angebote werden vor Übernahme erneut geprüft; Änderungen erfordern eine neue Prüfung. Die Einkaufsliste bleibt wie bisher auf die aktuelle Frontend-Sitzung beschränkt.
 - Mehrere Lagerbereiche desselben Artikels werden zu einer Einkaufsmenge zusammengefasst. Die Auswahl der Lieferadresse und die anschließende Verteilung auf die Lagerorte bleiben manuell; E-Mail-Entwürfe verwenden die bisherigen Liefer-/Abholregeln. Insbesondere bei mehreren Gebäuden vor dem Kauf prüfen. Die Planung zählt den physischen Bestand einschließlich vorhandener abgelaufener Ware; diese ggf. vor der Planung entsorgen bzw. ausbuchen.
 - Keine Bestellung wird automatisch ausgelöst, keine Ware reserviert, keine Bestellbestätigung oder offene Bestellmenge automatisch erzeugt. Wiederholte Warenkorbvorbereitung kann wie bisher zusätzliche Artikel beim Händler erzeugen. Das bestehende Limit von 99 Packungen je Angebot wird bei Vorschlägen berücksichtigt; nicht automatisch übernehmbare Mengen werden angezeigt.
-- Keine neue Datenbanktabelle, keine zusätzlichen Abhängigkeiten und keine neue Migration.
+- Keine zusätzlichen Laufzeitabhängigkeiten.
+
+## Bestellverwaltung (v0.1.11)
+
+Im Einkauf pro Händler **Bestellung erfassen** wählen. Packungsmengen, Ziellagerort, optional externe Bestellnummer und Bemerkung prüfen. Ein Entwurf lässt die Einkaufsliste unverändert; nach dem tatsächlichen Kauf unter Bestellungen als bestellt markieren. Alternativ direkt als bereits bestellt erfassen. Das Öffnen eines Warenkorbs oder einer E-Mail ist keine Bestellung und erzeugt keine offene Bestellmenge.
+
+Status: Entwurf, bestellt, versendet, teilweise geliefert, geliefert, storniert. Wareneingänge je Position werden zusammen mit der Bestandsbuchung transaktional gespeichert. MHD und Charge sind bei entsprechend konfigurierten Artikeln Pflicht. Eine Stornierung betrifft offene Restmengen; erhaltene Bestände bleiben bestehen. Bestellwareneingänge sind gegen isolierte Gegenbuchung gesperrt, damit Bestellmenge und Lagerjournal nicht auseinanderlaufen. Rücksendungen und bestellbezogene Rückabwicklung folgen. Die externe Bestellnummer kann nachgetragen werden. Bei fehlender externer Bestellnummer ist eine manuell nochmals erfasste Bestellung nicht sicher als Duplikat erkennbar.
+
+## Native HA-Aktionen (v0.1.11)
+
+In der HA-Automation eine Aktion aus `dodena_home_inventory` auswählen oder YAML verwenden. Artikelnummern und Lagerort-IDs stehen unter Home Inventory → Automatisierung. Die Felder im HA-Editor sind Texteingaben; ein grafischer DODENA-Regel-Editor folgt. Die Aktionen verwenden das vorhandene Bestandsjournal und sind für Administratoren bzw. zulässige HA-Systemkontexte registriert.
+
+```yaml
+action: dodena_home_inventory.consume
+data:
+  article_number: ART-000001
+  quantity: 1
+```
+
+| Aktion | Zusätzliche Angaben |
+|---|---|
+| `consume` | `quantity`, optional `inventory_id` |
+| `restock` | `quantity`, bei Bedarf `expires_on` (YYYY-MM-DD), `batch_number` |
+| `set_stock` | `quantity` (absolut), optional `inventory_id`, `expected` |
+| `transfer` | `quantity`, `destination_id`, optional `inventory_id` |
+| `dispose` | `quantity`, optional `inventory_id` |
+| `get_stock` | keine Mengenangabe, Antwortvariable erforderlich |
+
+Alle Aktionen benötigen `article_number`, optional `location_id`. Ohne Lagerort wird bei Schreibaktionen der Standardlagerort verwendet; fehlt dieser, muss die ID angegeben werden. Ein Lagerort bezeichnet genau einen Ort, nicht seine Unterbereiche. Bei `get_stock` ohne Ort werden alle Orte summiert. Verbrauch, Entsorgung und Umbuchung nutzen FEFO über die Bestandspositionen am Quellort; eine explizite Bestandspositions-ID beschränkt die Buchung. `set_stock` verlangt bei mehreren positiven Bestandspositionen eine eindeutige Positions-ID und unterstützt den optionalen Vergleichswert `expected`. Mengen in Basiseinheiten, Punkt als Dezimaltrennzeichen. Stückzahlen ganzzahlig. Optional `note` und `event_key` (32 kleine Hex-Zeichen, einmalig pro Buchungsereignis) für Schreibaktionen. Ohne Schlüssel entsteht pro Aufruf ein neuer Auftrag; die Automation selbst muss wiederholte Auslöser verhindern.
+
+```yaml
+action: dodena_home_inventory.get_stock
+data:
+  article_number: ART-000001
+response_variable: inventory_result
+```
+
+Die Antwort enthält `quantity` als Dezimalzeichenkette, `unit` und `lots`. Beispiel im Template: `{{ inventory_result.quantity | float }}`. Kein Shop-Kauf wird durch diese Aktionen ausgelöst.
 
 ## Beschaffung und Datenschutz
 

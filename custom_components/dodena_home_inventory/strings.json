@@ -35,5 +35,183 @@
         "name": "Locations"
       }
     }
+  },
+  "services": {
+    "consume": {
+      "name": "Consume stock",
+      "description": "Use the transactional stock ledger.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Quantity"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note"
+        },
+        "event_key": {
+          "name": "Event key (32 hex characters)",
+          "description": "Event key (32 hex characters)"
+        },
+        "inventory_id": {
+          "name": "Inventory lot ID",
+          "description": "Inventory lot ID"
+        }
+      }
+    },
+    "restock": {
+      "name": "Receive stock",
+      "description": "Use the transactional stock ledger.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Quantity"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note"
+        },
+        "event_key": {
+          "name": "Event key (32 hex characters)",
+          "description": "Event key (32 hex characters)"
+        },
+        "expires_on": {
+          "name": "Expiry date (YYYY-MM-DD)",
+          "description": "Expiry date (YYYY-MM-DD)"
+        },
+        "batch_number": {
+          "name": "Batch number",
+          "description": "Batch number"
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Set stock",
+      "description": "Use the transactional stock ledger.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Quantity"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note"
+        },
+        "event_key": {
+          "name": "Event key (32 hex characters)",
+          "description": "Event key (32 hex characters)"
+        },
+        "inventory_id": {
+          "name": "Inventory lot ID",
+          "description": "Inventory lot ID"
+        },
+        "expected": {
+          "name": "Expected current quantity",
+          "description": "Expected current quantity"
+        }
+      }
+    },
+    "transfer": {
+      "name": "Transfer stock",
+      "description": "Use the transactional stock ledger.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Quantity"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note"
+        },
+        "event_key": {
+          "name": "Event key (32 hex characters)",
+          "description": "Event key (32 hex characters)"
+        },
+        "inventory_id": {
+          "name": "Inventory lot ID",
+          "description": "Inventory lot ID"
+        },
+        "destination_id": {
+          "name": "Destination location ID",
+          "description": "Destination location ID"
+        }
+      }
+    },
+    "dispose": {
+      "name": "Dispose stock",
+      "description": "Use the transactional stock ledger.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Quantity"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note"
+        },
+        "event_key": {
+          "name": "Event key (32 hex characters)",
+          "description": "Event key (32 hex characters)"
+        },
+        "inventory_id": {
+          "name": "Inventory lot ID",
+          "description": "Inventory lot ID"
+        }
+      }
+    },
+    "get_stock": {
+      "name": "Get stock",
+      "description": "Read quantity and inventory lots.",
+      "fields": {
+        "article_number": {
+          "name": "Article number",
+          "description": "Article number"
+        },
+        "location_id": {
+          "name": "Location ID",
+          "description": "Optional; default location (all locations for queries)."
+        }
+      }
+    }
   }
 }

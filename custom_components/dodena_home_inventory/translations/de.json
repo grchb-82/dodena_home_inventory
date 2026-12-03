@@ -35,5 +35,183 @@
         "name": "Lagerorte"
       }
     }
+  },
+  "services": {
+    "consume": {
+      "name": "Verbrauch buchen",
+      "description": "Bestandsbuchung über das Lagerjournal.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Menge"
+        },
+        "note": {
+          "name": "Bemerkung",
+          "description": "Bemerkung"
+        },
+        "event_key": {
+          "name": "Buchungsschlüssel (32 Hex-Zeichen)",
+          "description": "Buchungsschlüssel (32 Hex-Zeichen)"
+        },
+        "inventory_id": {
+          "name": "Bestandspositions-ID",
+          "description": "Bestandspositions-ID"
+        }
+      }
+    },
+    "restock": {
+      "name": "Wareneingang buchen",
+      "description": "Bestandsbuchung über das Lagerjournal.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Menge"
+        },
+        "note": {
+          "name": "Bemerkung",
+          "description": "Bemerkung"
+        },
+        "event_key": {
+          "name": "Buchungsschlüssel (32 Hex-Zeichen)",
+          "description": "Buchungsschlüssel (32 Hex-Zeichen)"
+        },
+        "expires_on": {
+          "name": "MHD (JJJJ-MM-TT)",
+          "description": "MHD (JJJJ-MM-TT)"
+        },
+        "batch_number": {
+          "name": "Charge",
+          "description": "Charge"
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Bestand setzen",
+      "description": "Bestandsbuchung über das Lagerjournal.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Menge"
+        },
+        "note": {
+          "name": "Bemerkung",
+          "description": "Bemerkung"
+        },
+        "event_key": {
+          "name": "Buchungsschlüssel (32 Hex-Zeichen)",
+          "description": "Buchungsschlüssel (32 Hex-Zeichen)"
+        },
+        "inventory_id": {
+          "name": "Bestandspositions-ID",
+          "description": "Bestandspositions-ID"
+        },
+        "expected": {
+          "name": "Erwarteter bisheriger Bestand",
+          "description": "Erwarteter bisheriger Bestand"
+        }
+      }
+    },
+    "transfer": {
+      "name": "Bestand umbuchen",
+      "description": "Bestandsbuchung über das Lagerjournal.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Menge"
+        },
+        "note": {
+          "name": "Bemerkung",
+          "description": "Bemerkung"
+        },
+        "event_key": {
+          "name": "Buchungsschlüssel (32 Hex-Zeichen)",
+          "description": "Buchungsschlüssel (32 Hex-Zeichen)"
+        },
+        "inventory_id": {
+          "name": "Bestandspositions-ID",
+          "description": "Bestandspositions-ID"
+        },
+        "destination_id": {
+          "name": "Ziellagerort-ID",
+          "description": "Ziellagerort-ID"
+        }
+      }
+    },
+    "dispose": {
+      "name": "Entsorgung buchen",
+      "description": "Bestandsbuchung über das Lagerjournal.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Menge"
+        },
+        "note": {
+          "name": "Bemerkung",
+          "description": "Bemerkung"
+        },
+        "event_key": {
+          "name": "Buchungsschlüssel (32 Hex-Zeichen)",
+          "description": "Buchungsschlüssel (32 Hex-Zeichen)"
+        },
+        "inventory_id": {
+          "name": "Bestandspositions-ID",
+          "description": "Bestandspositions-ID"
+        }
+      }
+    },
+    "get_stock": {
+      "name": "Bestand abfragen",
+      "description": "Bestand und Bestandspositionen lesen.",
+      "fields": {
+        "article_number": {
+          "name": "Artikelnummer",
+          "description": "Artikelnummer"
+        },
+        "location_id": {
+          "name": "Lagerort-ID",
+          "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
+        }
+      }
+    }
   }
 }

@@ -101,12 +101,12 @@ class PlanTest(unittest.TestCase):
                 'CREATE TABLE inventory(product_id INTEGER,location_id INTEGER,quantity NUMERIC)',
                 'CREATE TABLE stock_policies(product_id INTEGER,location_id INTEGER,min_stock NUMERIC,target_stock NUMERIC)',
                 'CREATE TABLE orders(id INTEGER,status TEXT)',
-                'CREATE TABLE order_items(order_id INTEGER,product_id INTEGER,quantity NUMERIC,received_quantity NUMERIC)',
+                'CREATE TABLE order_items(order_id INTEGER,product_id INTEGER,quantity NUMERIC,received_quantity NUMERIC,location_id INTEGER)',
                 'CREATE TABLE product_offers(id INTEGER,product_id INTEGER,pack_size NUMERIC,price NUMERIC,currency TEXT,supplier_id INTEGER,sku TEXT)',
                 "INSERT INTO products VALUES(1,'Filter','ART-1','pcs',1,1,2,10)",
                 'INSERT INTO locations VALUES(1,NULL)', 'INSERT INTO inventory VALUES(1,1,1)',
                 "INSERT INTO orders VALUES(1,'partially_received'),(2,'draft'),(3,'cancelled'),(4,'received')",
-                'INSERT INTO order_items VALUES(1,1,3,2),(2,1,20,0),(3,1,20,0),(4,1,20,20)',
+                'INSERT INTO order_items VALUES(1,1,3,2,1),(2,1,20,0,1),(3,1,20,0,1),(4,1,20,20,1)',
                 "INSERT INTO product_offers VALUES(1,1,3,4,'EUR',1,'A'),(2,1,3,1,'USD',2,'B')",
             ]: c.execute(text(sql))
         x=m.list_replenishment(e)[0]

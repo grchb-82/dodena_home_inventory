@@ -110,6 +110,8 @@ def register(hass):
         websocket_api.async_register_command(hass,stock_book)
         for command in (email_suppliers_list,email_suppliers_save,email_offers_list,email_offers_save,locations_save,categories_save,categories_delete,stock_details,stock_advanced_book,stock_policy,replenishment_list):
             websocket_api.async_register_command(hass,command)
+        from .order_websocket import COMMANDS
+        for command in COMMANDS: websocket_api.async_register_command(hass,command)
         hass.data[key]=True
 
 from .stock import list_stock, book_stock

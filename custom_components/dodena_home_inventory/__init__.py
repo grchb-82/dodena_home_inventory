@@ -6,6 +6,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .database import initialize, snapshot
 from .panel import register_panel, remove_panel
 from .websocket import register as register_websocket
+from .services import register as register_services
+
+async def async_setup(hass, config):
+    register_services(hass)
+    return True
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]

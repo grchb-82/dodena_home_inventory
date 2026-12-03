@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.11
+- Bestellverwaltung mit Entwürfen, Bestellnummern, Status, Ziellagerorten, Teillieferungen und transaktionalem Wareneingang.
+- Offene Bestellmengen werden lagerortbezogen in der Nachbestellplanung berücksichtigt.
+- Native HA-Aktionen: consume, restock, set_stock, transfer, dispose, get_stock.
+- FEFO-Verteilung, Buchungsschlüsselprüfung und gemeinsames Bestandsjournal.
+- Schema 11, erweiterte automatisierte Tests; Shop-Connectoren und MIT-Lizenz beibehalten.
+
 ## 0.1.10
 - Automatische Nachbestellplanung mit globalen und hierarchischen Lagerbereichsvorgaben, offenen Restbestellmengen und aufgerundeten Verpackungsmengen.
 - Gleiche Bedarfslogik für Übersicht, HA-Sensor und Einkaufsfilter; neuer Vorschlagsdialog mit Bezugsquellenauswahl und Übernahme in die Einkaufsliste.

@@ -1,0 +1,152 @@
+consume:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}
+    quantity:
+      required: true
+      selector:
+        text: {}
+    note:
+      required: false
+      selector:
+        text: {}
+    event_key:
+      required: false
+      selector:
+        text: {}
+    inventory_id:
+      required: false
+      selector:
+        text: {}
+restock:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}
+    quantity:
+      required: true
+      selector:
+        text: {}
+    note:
+      required: false
+      selector:
+        text: {}
+    event_key:
+      required: false
+      selector:
+        text: {}
+    expires_on:
+      required: false
+      selector:
+        text: {}
+    batch_number:
+      required: false
+      selector:
+        text: {}
+set_stock:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}
+    quantity:
+      required: true
+      selector:
+        text: {}
+    note:
+      required: false
+      selector:
+        text: {}
+    event_key:
+      required: false
+      selector:
+        text: {}
+    inventory_id:
+      required: false
+      selector:
+        text: {}
+    expected:
+      required: false
+      selector:
+        text: {}
+transfer:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}
+    quantity:
+      required: true
+      selector:
+        text: {}
+    note:
+      required: false
+      selector:
+        text: {}
+    event_key:
+      required: false
+      selector:
+        text: {}
+    inventory_id:
+      required: false
+      selector:
+        text: {}
+    destination_id:
+      required: true
+      selector:
+        text: {}
+dispose:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}
+    quantity:
+      required: true
+      selector:
+        text: {}
+    note:
+      required: false
+      selector:
+        text: {}
+    event_key:
+      required: false
+      selector:
+        text: {}
+    inventory_id:
+      required: false
+      selector:
+        text: {}
+get_stock:
+  fields:
+    article_number:
+      required: true
+      selector:
+        text: {}
+    location_id:
+      required: false
+      selector:
+        text: {}

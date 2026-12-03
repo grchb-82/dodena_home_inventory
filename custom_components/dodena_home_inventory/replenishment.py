@@ -42,7 +42,7 @@ def plan(products, locations, lots, policies, incoming, offers):
             if lid is not None and lid not in paths: raise ValueError('Lagerbereich nicht gefunden.')
             actual = physical if lid is None else sum((d(r['quantity']) for r in stocks[pid] if lid in paths.get(r['location_id'], [])), ZERO)
             child_need = sum((d(s['need']) for s in scopes if lid in paths.get(s['location_id'], [])[1:]), ZERO)
-            credited = outstanding if lid is None else ZERO
+            credited = outstanding if lid is None else sum((d(r['quantity']) for r in pending[pid] if lid in paths.get(r.get('location_id'), [])), ZERO)
             minimum, target = d(rule['min_stock']), d(rule['target_stock'])
             projected = actual + credited + child_need
             need = max(ZERO, target-projected) if projected <= minimum else ZERO
@@ -59,7 +59,7 @@ def plan(products, locations, lots, policies, incoming, offers):
             price=None if o['price'] is None else d(o['price'])*packs
             options.append({'id':o['id'],'sku':o.get('sku'),'supplier_id':o.get('supplier_id'),'pack_size':str(pack),'price':None if o['price'] is None else str(d(o['price'])),'packs':packs,'quantity':str(pack*packs),'total_price':None if price is None else str(price)})
         options.sort(key=lambda o:(o['total_price'] is None, d(o['total_price']) if o['total_price'] is not None else ZERO, o['id']))
-        result.append({'product_id':pid,'name':p['name'],'article_number':p['article_number'],'unit':p['unit'],'stock':str(physical),'pending':str(outstanding),'need':str(total),'scopes':scopes,'blocked':bool(local and outstanding>0),'options':options})
+        result.append({'product_id':pid,'name':p['name'],'article_number':p['article_number'],'unit':p['unit'],'stock':str(physical),'pending':str(outstanding),'need':str(total),'scopes':scopes,'blocked':bool(local and any(d(r['quantity'])>0 and r.get('location_id') not in paths for r in pending[pid])),'options':options})
     return result
 
 
@@ -70,7 +70,7 @@ def read_plan(conn):
         rows('SELECT id,parent_id FROM locations'),
         rows('SELECT product_id,location_id,quantity FROM inventory'),
         rows('SELECT product_id,location_id,min_stock,target_stock FROM stock_policies'),
-        rows("SELECT oi.product_id,SUM(oi.quantity-oi.received_quantity) quantity FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status IN ('ordered','shipped','partially_received') GROUP BY oi.product_id"),
+        rows("SELECT oi.product_id,oi.location_id,SUM(oi.quantity-oi.received_quantity) quantity FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status IN ('ordered','shipped','partially_received') GROUP BY oi.product_id,oi.location_id"),
         rows('SELECT id,product_id,supplier_id,sku,pack_size,price FROM product_offers WHERE currency=\'EUR\''),
     )
 

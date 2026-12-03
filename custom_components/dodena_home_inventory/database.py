@@ -10,6 +10,7 @@ from .location_v8 import migrate_locations
 from .categories import migrate_categories
 from .stock_advanced import migrate_stock
 from .replenishment import read_plan
+from .orders import migrate_orders
 
 SCHEMA = [
 """CREATE TABLE IF NOT EXISTS schema_version (id INT PRIMARY KEY, version INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
@@ -45,7 +46,7 @@ def initialize(data):
         with engine.begin() as conn:
             conn.execute(text(SCHEMA[0]))
             version = conn.execute(text('SELECT version FROM schema_version WHERE id=1')).scalar_one_or_none()
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
                 raise ValueError('Unsupported database schema version')
             for ddl in SCHEMA[1:]:
                 conn.execute(text(ddl))
@@ -55,27 +56,30 @@ def initialize(data):
             if version in (None, 1, 2):
                 migrate_amazon(conn)
                 conn.execute(text("UPDATE schema_version SET version=3 WHERE id=1"))
-            if version not in (4, 5, 6, 7, 8, 9, 10):
+            if version not in (4, 5, 6, 7, 8, 9, 10, 11):
                 migrate_kaufland(conn)
                 conn.execute(text("UPDATE schema_version SET version=4 WHERE id=1"))
-            if version not in (5, 6, 7, 8, 9, 10):
+            if version not in (5, 6, 7, 8, 9, 10, 11):
                 migrate_email(conn)
                 conn.execute(text("UPDATE schema_version SET version=5 WHERE id=1"))
-            if version not in (6, 7, 8, 9, 10):
+            if version not in (6, 7, 8, 9, 10, 11):
                 migrate_delivery(conn)
                 conn.execute(text("UPDATE schema_version SET version=6 WHERE id=1"))
-            if version not in (7, 8, 9, 10):
+            if version not in (7, 8, 9, 10, 11):
                 migrate_pickup(conn)
                 conn.execute(text("UPDATE schema_version SET version=7 WHERE id=1"))
-            if version not in (8, 9, 10):
+            if version not in (8, 9, 10, 11):
                 migrate_locations(conn)
                 conn.execute(text("UPDATE schema_version SET version=8 WHERE id=1"))
-            if version not in (9, 10):
+            if version not in (9, 10, 11):
                 migrate_categories(conn)
                 conn.execute(text("UPDATE schema_version SET version=9 WHERE id=1"))
-            if version != 10:
+            if version not in (10, 11):
                 migrate_stock(conn)
                 conn.execute(text("UPDATE schema_version SET version=10 WHERE id=1"))
+            if version != 11:
+                migrate_orders(conn)
+                conn.execute(text("UPDATE schema_version SET version=11 WHERE id=1"))
         return engine
     except Exception:
         engine.dispose()
