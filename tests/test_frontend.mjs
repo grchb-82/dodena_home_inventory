@@ -12,3 +12,22 @@ assert.equal(categoryMatches(items,2,'none'),false);
 assert.deepEqual(sortedCategories(items).map(x=>x.id),[1,2,3,4]);
 assert.equal(categoryMatches([{id:1,parent_id:1}],1,'2'),false);
 console.log('8 frontend assertions passed');
+
+const planSource=await readFile(new URL('../custom_components/dodena_home_inventory/frontend/replenishment.js',import.meta.url),'utf8');
+const {addSuggestions,defaultOption}=await import('data:text/javascript;base64,'+Buffer.from(planSource).toString('base64'));
+const panel={offers:[{id:10,product_id:1,active:true},{id:11,product_id:1,active:true}],cartSelection:new Map(),validOffer:()=>true,shoppingRows(){return [...this.cartSelection].map(([id])=>({offer:this.offers.find(x=>x.id===id)}));}};
+const plan=[{product_id:1,blocked:false,options:[{id:10,packs:2},{id:11,packs:3}]}];
+assert.equal(addSuggestions(panel,[[1,10]],plan),1);
+assert.equal(panel.cartSelection.get(10),'2');
+assert.equal(addSuggestions(panel,[[1,11]],plan),0);
+assert.equal(panel.cartSelection.size,1);
+panel.cartSelection.clear();
+assert.equal(addSuggestions(panel,[[1,10]],[{...plan[0],blocked:true}]),0);
+assert.equal(addSuggestions(panel,[[1,99]],plan),0);
+console.log('6 replenishment assertions passed');
+
+assert.equal(defaultOption([{id:1,total_price:'3'}]),1);
+assert.equal(defaultOption([{id:1,total_price:'3'},{id:2,total_price:null}]),null);
+assert.equal(defaultOption([{id:1,total_price:'3'},{id:2,total_price:'4'}]),1);
+assert.equal(addSuggestions(panel,[[1,10]],[{...plan[0],options:[{id:10,packs:2,sku:'changed'}]}]),0);
+console.log('4 preselection and stale-offer assertions passed');

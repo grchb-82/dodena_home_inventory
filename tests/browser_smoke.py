@@ -12,9 +12,11 @@ with sync_playwright() as p:
     def data_url(source):
         return 'data:text/javascript;base64,'+base64.b64encode(source.encode()).decode()
     category_url=data_url((root/'categories.js').read_text())
-    panel_url=data_url((root/'panel-v018categories.js').read_text().replace('./categories.js?v=018',category_url))
-    html='<script type="module">\nimport \'/panel-v018categories.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v018categories\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'0\',target_stock:\'1\'}];\npanel.hass={callWS:async m=>{if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [];if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'
-    page.set_content(html.replace('/panel-v018categories.js',panel_url))
+    stock_url=data_url((root/'stock-advanced.js').read_text().replace('./categories.js?v=019',category_url))
+    plan_url=data_url((root/'replenishment.js').read_text())
+    panel_url=data_url((root/'panel-v0110replenishment.js').read_text().replace('./categories.js?v=018',category_url).replace('./stock-advanced.js?v=019',stock_url).replace('./replenishment.js?v=0110',plan_url))
+    html='''<script type="module">\nimport \'/panel-v0110replenishment.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v0110replenishment\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'0\',target_stock:\'1\'}];\npanel.hass={callWS:async m=>{if(m.type.endsWith(\'/replenishment/list\'))return [{product_id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',stock:'0',pending:'0',need:window.planNeed||'4',blocked:false,scopes:[{location_id:null,stock:'0',min_stock:'2',target_stock:'4',need:window.planNeed||'4'}],options:[{id:10,supplier_id:20,sku:'B09DSY4Z2T',pack_size:'3',price:'14.44',packs:2,quantity:'6',total_price:'28.88'}]}];if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [{...products[0],qty:'5'}];if(m.type.endsWith(\'/stock/details\'))return {lots:[{id:1,product_id:1,location_id:1,quantity:'5',expires_on:'2027-01-01',batch_number:'A'}],policies:[],history:[]};if(m.type.endsWith(\'/stock/advanced\')){window.lastBooking=m.data;return {ok:true};}if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,supplier_id:20,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'''
+    page.set_content(html.replace('/panel-v0110replenishment.js',panel_url))
     page.locator('[data-page="categories"]').first.click()
     page.get_by_text('Haushalt / Filter',exact=True).wait_for()
     page.locator('#category-add').click()
@@ -41,6 +43,18 @@ with sync_playwright() as p:
     assert page.locator('dialog select[name=category_id]').input_value()=='2'
     page.locator('dialog #cancel').click()
     page.locator('[data-page="shopping"]').first.click()
+    page.locator('#plan-open').click()
+    assert page.locator('[data-plan-product="1"]').input_value()=='10'
+    page.evaluate("window.planNeed='5'")
+    page.locator('#plan-apply').click()
+    page.get_by_text('Bedarf oder Bezugsquelle inzwischen geändert.',exact=False).wait_for()
+    page.evaluate("window.planNeed='4'")
+    page.locator('#plan-apply').click()
+    assert page.locator('[data-cart="10"]').input_value()=='2'
+    page.locator('#plan-open').click()
+    assert page.get_by_text('Artikel bereits in der Einkaufsliste.',exact=True).is_visible()
+    page.locator('#plan-close').click()
+    page.locator('[data-cart-remove="10"]').click()
     page.locator('#shopping-add').click()
     page.locator('#picker-category').select_option('1')
     assert page.locator('[data-picker-add="10"]').is_visible()
@@ -50,8 +64,17 @@ with sync_playwright() as p:
     page.locator('[data-picker-add="10"]').click()
     page.locator('#picker-done').click()
     assert page.locator('[data-cart="10"]').input_value()=='1'
+    page.locator('[data-page="stock"]').first.click()
+    page.locator('[data-stock-expand="1"]').click()
+    page.locator('[data-stock-action="transfer"]').click()
+    page.locator('dialog input[name=amount]').fill('2')
+    page.locator('dialog select[name=destination_id]').select_option('2')
+    page.locator('dialog button[type=submit]').click()
+    page.wait_for_function('window.lastBooking !== undefined')
+    assert page.evaluate('window.lastBooking.destination_id')==2
+    assert page.evaluate('window.lastBooking.amount')=='2'
     page.locator('[data-page="settings"]').first.click()
-    assert page.get_by_text('0.1.8',exact=True).is_visible()
+    assert page.get_by_text('0.1.10',exact=True).is_visible()
     assert not errors,errors
     browser.close()
-print('Chromium category CRUD, article and shopping filters, selection and version smoke passed')
+print('Chromium category CRUD, article and shopping filters, replenishment (including stale plan and duplicate protection), stock transfer and version smoke passed')

@@ -15,8 +15,8 @@ db=importlib.util.module_from_spec(spec); spec.loader.exec_module(db)
 
 class MigrationTest(unittest.TestCase):
     def test_dispatch(self):
-        names=['migrate_articles','migrate_amazon','migrate_kaufland','migrate_email','migrate_delivery','migrate_pickup','migrate_locations','migrate_categories']
-        for version in [None,*range(1,10)]:
+        names=['migrate_articles','migrate_amazon','migrate_kaufland','migrate_email','migrate_delivery','migrate_pickup','migrate_locations','migrate_categories','migrate_stock']
+        for version in [None,*range(1,11)]:
             with self.subTest(version=version):
                 engine=MagicMock(); conn=engine.begin.return_value.__enter__.return_value
                 conn.execute.return_value.scalar_one_or_none.return_value=version
@@ -25,6 +25,6 @@ class MigrationTest(unittest.TestCase):
                 for target,n in enumerate(names,2):
                     self.assertEqual(mocks[n].call_count,int(version is None or version<target),n)
     def test_future_schema_rejected(self):
-        engine=MagicMock(); engine.begin.return_value.__enter__.return_value.execute.return_value.scalar_one_or_none.return_value=10
+        engine=MagicMock(); engine.begin.return_value.__enter__.return_value.execute.return_value.scalar_one_or_none.return_value=11
         with patch.object(db,'make_engine',return_value=engine),self.assertRaises(ValueError): db.initialize({})
         engine.dispose.assert_called_once()

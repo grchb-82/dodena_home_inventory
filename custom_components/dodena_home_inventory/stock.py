@@ -29,7 +29,7 @@ def book_stock(engine, product_id, amount, event_key):
         if loc is None:
             c.execute(text("INSERT INTO locations (name) VALUES ('Nicht zugeordnet') ON DUPLICATE KEY UPDATE name=name"))
             loc=c.execute(text("SELECT id FROM locations WHERE name='Nicht zugeordnet'")).scalar_one()
-        rows=c.execute(text('SELECT id,quantity,location_id FROM inventory WHERE product_id=:p AND expires_on IS NULL ORDER BY id FOR UPDATE'),{'p':product_id}).mappings().all()
+        rows=c.execute(text('SELECT id,quantity,location_id FROM inventory WHERE product_id=:p AND expires_on IS NULL AND batch_number IS NULL ORDER BY id FOR UPDATE'),{'p':product_id}).mappings().all()
         if delta<0 and sum((r['quantity'] for r in rows),Decimal(0)) < -delta: raise ValueError('Nicht genügend Bestand vorhanden.')
         def movement(row_id, location, change, key):
             c.execute(text('UPDATE inventory SET quantity=quantity+:q WHERE id=:i'),{'q':change,'i':row_id})

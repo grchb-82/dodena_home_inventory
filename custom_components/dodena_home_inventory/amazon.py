@@ -54,7 +54,7 @@ def migrate_shop(conn, shop):
 def list_offers(engine, shop="amazon"):
     _, _, table = shop_info(shop)
     with engine.connect() as conn:
-        rows=conn.execute(text(f'''SELECT o.id,o.product_id,o.sku,o.pack_size,o.price,p.name,p.article_number,p.unit,p.active,p.reorder_enabled,p.min_stock,p.target_stock,
+        rows=conn.execute(text(f'''SELECT o.id,o.product_id,o.supplier_id,o.sku,o.pack_size,o.price,p.name,p.article_number,p.unit,p.active,p.reorder_enabled,p.min_stock,p.target_stock,
         COALESCE((SELECT SUM(i.quantity) FROM inventory i WHERE i.product_id=p.id),0) stock,
         COALESCE((SELECT SUM(oi.quantity-oi.received_quantity) FROM order_items oi JOIN orders ord ON ord.id=oi.order_id WHERE oi.product_id=p.id AND ord.status IN ('ordered','shipped','partially_received')),0) pending
         FROM product_offers o JOIN {table} s ON s.supplier_id=o.supplier_id JOIN products p ON p.id=o.product_id ORDER BY p.name,o.id''')).mappings()

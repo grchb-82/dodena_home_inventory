@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.10
+- Automatische Nachbestellplanung mit globalen und hierarchischen Lagerbereichsvorgaben, offenen Restbestellmengen und aufgerundeten Verpackungsmengen.
+- Gleiche Bedarfslogik für Übersicht, HA-Sensor und Einkaufsfilter; neuer Vorschlagsdialog mit Bezugsquellenauswahl und Übernahme in die Einkaufsliste.
+- Auswahl- und Aktualitätsprüfung vor Übernahme; bestehende Einkaufspositionen werden nicht überschrieben.
+- Bei offenen Bestellmengen ohne Ziellagerort lokale Vorschläge zur manuellen Prüfung sperren.
+- Schema 10 unverändert; keine automatische Bestellung oder Bestellreservierung.
+- Zusätzliche Python-, JavaScript- und Chromium-Tests; GitHub-/MIT-Metadaten beibehalten.
+
+## 0.1.9
+- Schema 10: Chargen, Buchungsgruppen, Benutzer-ID, Notiz, Bestandsvorgaben und Idempotenzschutz.
+- Lagerortbezogene Bestandspositionen, MHD, FEFO-Hinweis, Umbuchung, Entsorgung, Einzelinventur, Korrektur und Gegenbuchung.
+- Kategorien- und Lagerortfilter; Bewegungshistorie (200 Einträge).
+- MIT-Lizenz für Software; Branding ausgenommen.
+- Sammelinventur und automatische Bedarfsermittlung pro Lagerbereich bleiben offen.
+
 ## 0.1.8
 - Schema 9: Kategorienhierarchie, Beschreibung, MDI-Icon und Fremdschlüssel zum Elternknoten.
 - Echte Kategorienverwaltung mit geschütztem Löschen und Artikelzuordnung.

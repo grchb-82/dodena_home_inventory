@@ -108,7 +108,7 @@ def register(hass):
         websocket_api.async_register_command(hass,kaufland_save)
         websocket_api.async_register_command(hass,stock_list)
         websocket_api.async_register_command(hass,stock_book)
-        for command in (email_suppliers_list,email_suppliers_save,email_offers_list,email_offers_save,locations_save,categories_save,categories_delete):
+        for command in (email_suppliers_list,email_suppliers_save,email_offers_list,email_offers_save,locations_save,categories_save,categories_delete,stock_details,stock_advanced_book,stock_policy,replenishment_list):
             websocket_api.async_register_command(hass,command)
         hass.data[key]=True
 
@@ -246,3 +246,49 @@ async def categories_save(hass, connection, msg):
 @websocket_api.async_response
 async def categories_delete(hass, connection, msg):
     await category_operation(hass, connection, msg, delete_category, msg['category_id'])
+
+from .stock_advanced import details, book as advanced_book, save_policy
+
+async def advanced_operation(hass, connection, msg, fn, *args):
+    try:
+        c=coordinator(hass)
+        result=await hass.async_add_executor_job(fn,c.engine,*args)
+    except ValueError as exc:
+        connection.send_error(msg['id'],'invalid_stock',str(exc))
+    except Exception:
+        _LOGGER.exception('Advanced stock operation failed')
+        connection.send_error(msg['id'],'inventory_error','Bestandsoperation fehlgeschlagen; Bestand aktualisieren.')
+    else:
+        connection.send_result(msg['id'],result)
+        if fn is not details: await c.async_request_refresh()
+
+@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/stock/details'})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def stock_details(hass,connection,msg):
+    await advanced_operation(hass,connection,msg,details)
+
+@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/stock/advanced',vol.Required('data'):dict})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def stock_advanced_book(hass,connection,msg):
+    await advanced_operation(hass,connection,msg,advanced_book,msg['data'],connection.user.id)
+
+@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/stock/policy',vol.Required('data'):dict})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def stock_policy(hass,connection,msg):
+    await advanced_operation(hass,connection,msg,save_policy,msg['data'])
+
+from .replenishment import list_replenishment
+
+@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/replenishment/list'})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def replenishment_list(hass, connection, msg):
+    try:
+        result = await hass.async_add_executor_job(list_replenishment, coordinator(hass).engine)
+        connection.send_result(msg['id'], result)
+    except Exception:
+        _LOGGER.exception('Replenishment plan failed')
+        connection.send_error(msg['id'], 'inventory_error', 'Nachbestellbedarf nicht verfügbar.')
