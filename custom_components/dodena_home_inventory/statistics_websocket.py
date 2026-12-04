@@ -21,8 +21,10 @@ _LOGGER = logging.getLogger(__name__)
 async def statistics_list(hass, connection, msg):
     from .websocket import coordinator
     try:
+        from .settings_websocket import preferences
+        options = await preferences(hass)
         data = await hass.async_add_executor_job(get_statistics, coordinator(hass).engine,
-                                                  msg, hass.config.time_zone or 'UTC')
+                                                  msg, hass.config.time_zone or 'UTC', None, options)
     except ValueError as exc:
         connection.send_error(msg['id'], 'invalid_statistics', str(exc))
     except Exception:

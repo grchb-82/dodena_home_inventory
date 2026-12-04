@@ -1,3 +1,5 @@
+import {dmImport} from './dm.js?v=0115';
+import {bindCamera,cameraFields} from './camera.js?v=0115';
 /* Identification is read-only. Stock changes require a separate confirmation. */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -81,16 +83,15 @@ const inputFields = `
   </select></label>
   <label>Kennung<input name="code" maxlength="150" autocomplete="off" placeholder="Scannen oder eingeben"></label>
   <div class="toolbar">
-    <button type="button" id="scan-camera">Kamera</button>
     <button type="button" id="scan-tag">Letzten HA-Tag übernehmen</button>
   </div>
-  <video hidden playsinline muted style="max-width:100%"></video>`;
+  ${cameraFields}`;
 
 function captureControls(panel, dialog) {
   const form = dialog.querySelector('form');
   const error = dialog.querySelector('#scan-error');
   const tag = dialog.querySelector('#scan-tag');
-  const camera = dialog.querySelector('#scan-camera');
+  bindCamera(dialog);
   tag.onclick = async () => {
     tag.disabled = true;
     try {
@@ -110,51 +111,7 @@ function captureControls(panel, dialog) {
       tag.disabled = false;
     }
   };
-  camera.onclick = async () => {
-    let stream;
-    const video = dialog.querySelector('video');
-    const stop = () => {
-      stream?.getTracks().forEach(track => track.stop());
-      video.srcObject = null;
-      video.hidden = true;
-    };
-    dialog.addEventListener('close', stop, {once: true});
-    camera.disabled = true;
-    try {
-      if (!globalThis.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
-        throw Error('Kamerascanner nicht verfügbar. Scanner-Tastatur oder HA Companion verwenden.');
-      }
-      const supported = await BarcodeDetector.getSupportedFormats();
-      const formats = ['ean_8', 'ean_13', 'upc_a', 'qr_code'].filter(format => supported.includes(format));
-      if (!formats.length) throw Error('Keine unterstützten Kamera-Codeformate verfügbar.');
-      const detector = new BarcodeDetector({formats});
-      stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
-      if (!dialog.open || !video.isConnected) return;
-      video.srcObject = stream;
-      video.hidden = false;
-      await video.play();
-      const deadline = Date.now() + 30000;
-      while (dialog.open && video.isConnected && Date.now() < deadline) {
-        const found = await detector.detect(video);
-        if (!dialog.open || !video.isConnected) break;
-        if (found.length) {
-          form.elements.kind.value = found[0].format === 'qr_code' ? 'qr' : 'barcode';
-          form.elements.kind.dispatchEvent(new Event('change'));
-          form.elements.code.value = found[0].rawValue;
-          error.textContent = 'Kennung erkannt. Bitte auflösen oder zuordnen.';
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, 200));
-      }
-      if (dialog.open && video.isConnected) error.textContent = 'Kein Code erkannt. Erneut versuchen.';
-    } catch (exception) {
-      error.textContent = exception.message;
-    } finally {
-      stop();
-      dialog.removeEventListener('close', stop);
-      camera.disabled = false;
-    }
-  };
+
 }
 
 function assignment(panel) {
@@ -284,12 +241,17 @@ function bookingForm(panel, dialog) {
 
 function scan(panel) {
   const dialog = openDialog(panel, `<h2>Scannen und buchen</h2>
-    <form id="scan-lookup-form">${inputFields}<button type="submit">Kennung auflösen</button></form>
+    <form id="scan-lookup-form">${inputFields}<button type="submit">Kennung auflösen</button><button type="button" id="scan-dm-import">Barcode bei dm suchen</button></form>
     <section id="scan-result"></section>`);
   if (!dialog) return;
   dialog.dataset.lookupBusy = 'false';
   captureControls(panel, dialog);
   const form = dialog.querySelector('#scan-lookup-form');
+  dialog.querySelector('#scan-dm-import').onclick = () => {
+    if(panel.scanBookingBusy || dialog.dataset.lookupBusy==='true')return;
+    if(form.elements.kind.value!=='barcode'||!/^\d{8,14}$/.test(form.elements.code.value.trim())){dialog.querySelector('#scan-error').textContent='Bitte zuerst einen EAN-/UPC-Barcode scannen.';return;}
+    const code=form.elements.code.value.trim();dialog.close();dmImport(panel,code);
+  };
   const booking = bookingForm(panel, dialog);
   const error = dialog.querySelector('#scan-error');
   form.onsubmit = async event => {

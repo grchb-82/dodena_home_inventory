@@ -28,6 +28,7 @@ ADDITIONAL_TABLES = {
     10: {'stock_policies', 'stock_requests'},
     11: {'order_receipts'},
     12: {'identifiers'},
+    13: {'inventory_dm_shop'},
 }
 KNOWN_TABLES = BASE_TABLES.union(*ADDITIONAL_TABLES.values())
 
@@ -45,6 +46,7 @@ BASE_COLUMNS = {
     'categories': {'id', 'name'},
     'inventory_amazon_shop': {'id', 'supplier_id'},
     'inventory_kaufland_shop': {'id', 'supplier_id'},
+    'inventory_dm_shop': {'id', 'supplier_id'},
     'inventory_email_shop': {'supplier_id', 'email'},
     'location_addresses': {'location_id'},
     'stock_policies': {'product_id', 'location_id', 'min_stock', 'target_stock'},
@@ -72,6 +74,7 @@ MIGRATED_COLUMNS = {
          'orders': {'request_key', 'request_hash', 'note', 'ordered_at'},
          'order_items': {'location_id', 'pack_size', 'packs', 'pack_price', 'sku_snapshot'},
          'order_receipts': {'request_hash', 'created_at'}},
+    13: {'product_offers': {'dm_price_checked_at'}},
 }
 
 # TRIGGER is required to inspect existing triggers. The standard HA MariaDB
@@ -153,7 +156,7 @@ def verify_structure(connection):
         if set(tables) != {'schema_version'}:
             raise DatabaseSafetyError('Unvollständige Initialisierung ohne Versionskennung; Backup prüfen.')
     else:
-        if len(versions) != 1 or versions[0][0] != 1 or versions[0][1] not in range(1, 13):
+        if len(versions) != 1 or versions[0][0] != 1 or versions[0][1] not in range(1, 14):
             raise DatabaseSafetyError('Unbekannte Inventory-Schemaversion.')
         version = versions[0][1]
         expected = set(BASE_TABLES)

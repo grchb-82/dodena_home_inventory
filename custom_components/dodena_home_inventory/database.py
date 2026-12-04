@@ -3,7 +3,11 @@ from importlib.util import find_spec
 from sqlalchemy import create_engine, text, URL
 from .const import DEFAULT_DATABASE
 from .article_schema import migrate_articles
-from .amazon import migrate_amazon, migrate_kaufland
+from .amazon import migrate_amazon, migrate_kaufland, migrate_shop
+
+def migrate_dm(conn):
+    migrate_shop(conn, "dm")
+    conn.execute(text("ALTER TABLE product_offers ADD COLUMN IF NOT EXISTS dm_price_checked_at VARCHAR(40) NULL"))
 
 from .email_shop import migrate_email, migrate_pickup
 from .locations import migrate_delivery
@@ -51,7 +55,7 @@ def initialize(data):
             verify_database(conn)
             conn.execute(text(SCHEMA[0]))
             version = conn.execute(text('SELECT version FROM schema_version WHERE id=1')).scalar_one_or_none()
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
                 raise ValueError('Unsupported database schema version')
             for ddl in SCHEMA[1:]:
                 conn.execute(text(ddl))
@@ -61,33 +65,36 @@ def initialize(data):
             if version in (None, 1, 2):
                 migrate_amazon(conn)
                 conn.execute(text("UPDATE schema_version SET version=3 WHERE id=1"))
-            if version not in (4, 5, 6, 7, 8, 9, 10, 11, 12):
+            if version not in (4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
                 migrate_kaufland(conn)
                 conn.execute(text("UPDATE schema_version SET version=4 WHERE id=1"))
-            if version not in (5, 6, 7, 8, 9, 10, 11, 12):
+            if version not in (5, 6, 7, 8, 9, 10, 11, 12, 13):
                 migrate_email(conn)
                 conn.execute(text("UPDATE schema_version SET version=5 WHERE id=1"))
-            if version not in (6, 7, 8, 9, 10, 11, 12):
+            if version not in (6, 7, 8, 9, 10, 11, 12, 13):
                 migrate_delivery(conn)
                 conn.execute(text("UPDATE schema_version SET version=6 WHERE id=1"))
-            if version not in (7, 8, 9, 10, 11, 12):
+            if version not in (7, 8, 9, 10, 11, 12, 13):
                 migrate_pickup(conn)
                 conn.execute(text("UPDATE schema_version SET version=7 WHERE id=1"))
-            if version not in (8, 9, 10, 11, 12):
+            if version not in (8, 9, 10, 11, 12, 13):
                 migrate_locations(conn)
                 conn.execute(text("UPDATE schema_version SET version=8 WHERE id=1"))
-            if version not in (9, 10, 11, 12):
+            if version not in (9, 10, 11, 12, 13):
                 migrate_categories(conn)
                 conn.execute(text("UPDATE schema_version SET version=9 WHERE id=1"))
-            if version not in (10, 11, 12):
+            if version not in (10, 11, 12, 13):
                 migrate_stock(conn)
                 conn.execute(text("UPDATE schema_version SET version=10 WHERE id=1"))
-            if version not in (11, 12):
+            if version not in (11, 12, 13):
                 migrate_orders(conn)
                 conn.execute(text("UPDATE schema_version SET version=11 WHERE id=1"))
-            if version != 12:
+            if version not in (12, 13):
                 migrate_identifiers(conn)
                 conn.execute(text("UPDATE schema_version SET version=12 WHERE id=1"))
+            if version != 13:
+                migrate_dm(conn)
+                conn.execute(text("UPDATE schema_version SET version=13 WHERE id=1"))
             verify_structure(conn)
         return engine
     except Exception:

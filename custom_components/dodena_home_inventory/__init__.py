@@ -23,6 +23,7 @@ class InventoryCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, engine):
         super().__init__(hass, _LOGGER, name='DODENA Home Inventory', config_entry=entry, update_interval=timedelta(seconds=60))
         self.engine = engine
+        self.entry_id = entry.entry_id
         self.thresholds = None
     async def _async_update_data(self):
         try:

@@ -214,7 +214,7 @@ class MetadataConnection:
 
 class DatabaseSafetyTests(unittest.TestCase):
     def test_dedicated_grants_and_versions(self):
-        for version in range(1, 13):
+        for version in range(1, 14):
             with self.subTest(version=version):
                 conn = MetadataConnection(version)
                 guard.verify_database(conn)
@@ -278,7 +278,7 @@ class DatabaseSafetyTests(unittest.TestCase):
         invalid(lambda conn: conn.tables.pop('inventory'))
         invalid(lambda conn: conn.columns['products'].remove('unit'))
         invalid(lambda conn: conn.columns['order_items'].remove('location_id'))
-        invalid(lambda conn: setattr(conn, 'versions', [(1, 13)]))
+        invalid(lambda conn: setattr(conn, 'versions', [(1, 14)]))
         invalid(lambda conn: setattr(conn, 'versions', [(1, 11), (2, 11)]))
         invalid(lambda conn: setattr(conn, 'versions', []))
         invalid(lambda conn: setattr(conn, 'foreign_keys', 1))

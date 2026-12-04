@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal, ROUND_CEILING
 
 
-def estimate(stock, minimum, daily_consumption, first_day, today, window=30):
+def estimate(stock, minimum, daily_consumption, first_day, today, window=30, minimum_days=7):
     """Use completed calendar days only; include days without consumption.
 
     At least seven observed days and two distinct consumption days are needed.
@@ -17,7 +17,7 @@ def estimate(stock, minimum, daily_consumption, first_day, today, window=30):
     days = (today - start).days
     selected = [quantity for day, quantity in daily_consumption.items()
                 if start <= day < today and quantity > 0]
-    if days < 7 or len(selected) < 2:
+    if days < minimum_days or len(selected) < 2:
         return None
     average = sum(selected, Decimal(0)) / days
     def remaining(quantity):

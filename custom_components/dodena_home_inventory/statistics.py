@@ -64,7 +64,9 @@ def order_value(row):
     return quantity / decimal(row['pack_size']) * decimal(row['pack_price'])
 
 
-def get_statistics(engine, filters, zone_name, now=None):
+def get_statistics(engine, filters, zone_name, now=None, preferences=None):
+    from .settings import validate_settings
+    preferences = validate_settings(preferences or {})
     zone = ZoneInfo(zone_name)
     today = (now or datetime.now(timezone.utc)).astimezone(zone).date()
     try:
@@ -75,7 +77,7 @@ def get_statistics(engine, filters, zone_name, now=None):
     if start < date(2000, 1, 1) or end > today or end < start or (end-start).days > 365:
         raise ValueError('Zeitraum: maximal 366 Tage bis heute.')
     previous_start = start - timedelta(days=(end-start).days+1)
-    forecast_start = today - timedelta(days=30)
+    forecast_start = today - timedelta(days=preferences["forecast_days"])
     earliest = min(previous_start, forecast_start)
     def epoch(day):
         return int(datetime.combine(day, time.min, tzinfo=zone).timestamp())
@@ -146,7 +148,7 @@ def get_statistics(engine, filters, zone_name, now=None):
         if amount > 0 and row['expires_on'] and selected[pid]['active']:
             expiration = date.fromisoformat(str(row['expires_on']))
             if expiration < today: expiry['expired'].add(pid)
-            elif expiration <= today + timedelta(days=30): expiry['soon'].add(pid)
+            elif expiration <= today + timedelta(days=preferences["expiry_days"]): expiry['soon'].add(pid)
     unit_prices = {}
     for offer in offers:
         pid = offer['product_id']; price = decimal(offer['price']) / decimal(offer['pack_size'])
@@ -175,7 +177,7 @@ def get_statistics(engine, filters, zone_name, now=None):
                          'below_minimum':under,'reorder':needs,'consumption':str(total),'previous_consumption':str(prev),
                          'consumption_days':sum(v>0 for d,v in daily[pid].items() if start <= d <= end),
                          'daily_average':str((total/period_days).quantize(Decimal('0.000001'))),
-                         'forecast':estimate(stock[pid],minimum,daily[pid],first_day.get(pid),today) if active else None})
+                         'forecast':estimate(stock[pid],minimum,daily[pid],first_day.get(pid),today,preferences["forecast_days"],preferences["minimum_days"]) if active else None})
     # Cost totals are order commitments (cancelled positions count only received quantities).
     costs = defaultdict(lambda: ZERO)
     by_day = defaultdict(lambda: ZERO)
@@ -210,7 +212,7 @@ def get_statistics(engine, filters, zone_name, now=None):
             balance -= changes[product_id][day]
         series.reverse()
     def money(value): return str(value.quantize(Decimal('0.01')))
-    return {'start':start.isoformat(),'end':end.isoformat(),'today':today.isoformat(),
+    return {'preferences':preferences,'start':start.isoformat(),'end':end.isoformat(),'today':today.isoformat(),
             'products':[{'id':p['id'],'name':p['name'],'article_number':p['article_number']} for p in products],
             'locations':[dict(r) for r in locations], 'categories':[dict(r) for r in categories],
             'summary':{'active':sum(p['active'] for p in articles),'empty':sum(p['active'] and decimal(p['stock'])==0 for p in articles),

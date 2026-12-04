@@ -1,101 +1,51 @@
-## HOME INVENTORY v0.1.14 – Statistics, Forecasting & Usability Update
+## DODENA Home Inventory v0.1.15 – Camera Scanner, dm Integration & Advanced Settings
 
-### Fixes and Usability
+**Status: Alpha – local regression checks passed; live validation pending.**
 
-- Display the global minimum and target stock values from product master data, including decimal values.
-- Clearly distinguish global thresholds from explicitly configured local storage-area policies. Missing local policies no longer display misleading zero defaults.
-- Use the existing replenishment planner to display effective thresholds and reorder demand consistently.
-- Preserve existing explicit local policies, including zero values.
-- Centralized localized date, time, quantity and currency formatting.
-- Display available Home Assistant user names instead of technical user IDs; retain a fallback for unresolved IDs.
-- Copy article numbers and storage location IDs from the interface.
-- Improve selected German validation and error messages.
+### Fixed
 
-### Statistics and Forecasting
+- Camera access no longer depends on the presence of the browser's native `BarcodeDetector` API.
+- Local EAN-8, EAN-13, UPC-A and QR decoding using the bundled ZXing JavaScript source snapshot.
+- Camera selection, rear-camera preference, optional torch control, explicit stop and automatic stream release on scan, dialog closure or page departure.
+- Clearer camera permission, secure-context and device error messages.
 
-- Real consumption, purchasing, cost and inventory statistics instead of placeholder values.
-- Daily, weekly, monthly, yearly, last-30-day and custom date ranges (up to 366 days).
-- Product, hierarchical category and storage-area filters; comparison with the preceding equal-length period.
-- Consumption totals, consumption days and daily averages per product, without mixing incompatible units.
-- Reconstructed historical stock charts and conservative forecasts based on actual recorded consumption.
-- Forecasts use up to 30 completed days, require at least seven observed days and two consumption days, and exclude reversals, transfers, corrections and disposal.
-- Estimated remaining stock availability and time until a matching minimum threshold is reached.
-- Historical order merchandise values by supplier and product; missing prices are reported explicitly.
-- Estimated inventory valuation, stock shortages, reorder demand and expiry indicators.
+### Added
 
-### Home Assistant Integration
+- dm retailer offers, product lookup by name, GTIN or supported product URL, and user-reviewed article imports.
+- Read-only dm MCP client with bounded responses, timeouts, redirect rejection, serialized calls and per-operation cooldowns.
+- Exact DAN and GTIN matching for identifier-based price retrieval; price observation timestamps and manual confirmation before saving.
+- Preferred dm store and explicit experimental store availability queries; no recurring polling.
+- DODENA Shopping Connector v0.3.0 cart handoff, personalized-session workflow and result messages. Kaufland and dm must be prepared separately. No automatic checkout or order recording.
+- Persistent settings for number/date formatting, default storage location, quantity unit and retailer, forecasting and expiry warning windows. German UI, HA timezone and EUR remain in use.
+- Contact: support@dodena.de; third-party license notices and upstream ZXing build recipe.
 
-- `dodena_home_inventory_stock_changed`: emitted after a successful transaction with an actual stock change.
-- `dodena_home_inventory_minimum_reached`: emitted for newly observed physical minimum-stock conditions.
-- `dodena_home_inventory_reorder_needed`: emitted for newly observed reorder demand.
-- Stock events reuse the existing transactional ledger and duplicate-request protection; transfers contain both source and destination movements.
-- Threshold events are evaluated during coordinator refreshes and are not replayed for conditions already present at startup.
-- Persist the latest graphical automation execution result in Home Assistant Storage, including across restart. A storage failure does not retry the stock transaction.
-- Preserve all six native inventory actions and existing graphical rules.
+### Database and compatibility
 
-### Technical Improvements
+- Additive MariaDB migration from schema 12 to 13: `inventory_dm_shop` and nullable `product_offers.dm_price_checked_at`.
+- Existing data and dedicated database account remain required. Database Guard recognizes the new schema; no privilege expansion.
+- Preferences stored in Home Assistant Storage, not MariaDB.
+- No additional Python runtime dependency; `qrcode==8.2` remains required. Local ZXing snapshot is supplied under Apache-2.0 with original notices; DODENA code remains MIT.
 
-- Dedicated statistics, forecast, events, formatter, and clipboard modules.
-- Read-only statistics API with administrator authorization, bounded date ranges and row-count protection.
-- Existing database safety checks and restricted connection pool preserved.
-- Database schema remains at version 12. No additional migration is required when upgrading from v0.1.13.
-- No additional runtime dependencies.
-- Existing Amazon, Kaufland and email integrations, scanner behavior, branding and MIT license retained.
+### Validation
 
-### Quality Assurance
+- 88 Python regression tests, 41 JavaScript assertions, 10 local decoder and simulated camera lifecycle checks.
+- Chromium smoke coverage for existing workflows, settings persistence, dm article import preview and simulated connector message handoff with duplicate-click protection.
+- Syntax checks, archive integrity and byte-level comparison against v0.1.14.
 
-- 70 Python tests passed, including existing migration/security regressions and new statistics, event and rule-result tests.
-- 41 JavaScript assertions passed, covering existing category/replenishment logic and new formatting and statistics helpers.
-- Chromium UI smoke test passed, including global minimum/target display, journal formatting and statistics filters.
-- Python and JavaScript syntax, JSON metadata and ZIP integrity checked.
-- Source comparison against v0.1.13 performed.
+### Known limitations
 
-### Compatibility and Upgrade
+- Real Windows, Android and iOS camera access depends on OS, browser and HA WebView permissions and a secure context; not live-tested here.
+- Live HAOS/MariaDB migration, current dm exact-price and store-availability calls, and end-to-end Firefox Shopping Connector validation remain pending.
+- Store availability is experimental and not a reservation or pickup guarantee. Product quantities and prices must be checked before purchase.
+- The connector version is not actively detected; install v0.3.0 or later for dm. Internal shop endpoints can change. No automatic retry of uncertain cart submissions.
+- Settings provide formatting preferences, not translated UI or arbitrary currencies. Expiry warning configuration affects statistics. No new database administration UI or notification engine.
+- No automatic price history or background price polling. Existing manual order recording remains separate.
+- This is not a production security audit.
 
-- Home Assistant 2026.11.0 or newer (intended minimum).
-- MariaDB schema 12; a dedicated database and dedicated database user remain mandatory.
-- DODENA Kaufland Connector v0.2.0 (optional, unchanged).
-- Existing qrcode 8.2 dependency unchanged.
+### Upgrade
 
-1. Back up the MariaDB databases and Home Assistant configuration.
-2. Update the integration to v0.1.14 and restart Home Assistant.
-3. Refresh the browser to load the updated frontend.
-4. Check global product limits and any deliberately configured local policies.
-
-### Known Limitations
-
-- Forecasts are estimates derived from the recorded ledger, not guaranteed availability. Future deliveries are not assumed and insufficient history produces no forecast.
-- Historical stock is reconstructed from recorded movements; unrecorded changes cannot be inferred.
-- Purchasing values represent recorded merchandise commitments, not verified payments. Shipping, fees and refunds are not calculated. Inventory valuation is an estimate based on available offer prices.
-- Statistics are capped at 366 days and 100,000 movement/order rows per query. Very old periods with extensive subsequent history may also exceed the cap.
-- Threshold notifications are observed at refresh time; rapid intermediate states can be coalesced and events missed during downtime are not replayed.
-- User names that can no longer be resolved retain a fallback label.
-- Camera scanning remains browser-dependent. Database separation is not complete isolation from Home Assistant Core.
-- Automated tests use SQLite, mocked Home Assistant/MariaDB interfaces and Chromium; production HAOS and MariaDB runtime validation remains pending.
-
-### Development Roadmap
-
-- [x] Product and supplier management
-- [x] Hierarchical locations and categories
-- [x] Advanced stock and replenishment management
-- [x] Order management and native HA actions
-- [x] Graphical automation management
-- [x] Barcode, QR and NFC identification
-- [x] Universal decimal quantities and database security guard
-- [x] Statistics, forecasting and usability improvements
-- [ ] Advanced system settings (v0.1.15)
-- [ ] Multi-location stocktaking and order reversals (v0.1.16)
-- [ ] Stabilization and further security review
-- [ ] First complete beta release (v0.2.0)
-
-### Development Status
-
-**Alpha – under active development.**
-
-Backups and production environment validation are strongly recommended before upgrading.
-
----
-
-**HOME INVENTORY by DODENA**
-
-Licensed under the MIT License. DODENA branding is excluded from the software license.
+1. Back up MariaDB and Home Assistant configuration.
+2. Replace the integration with v0.1.15 and restart HA. Migration is automatic. Do not downgrade against schema 13 without restoring the previous backup.
+3. Refresh the browser or Companion App frontend.
+4. Install/authorize the separately distributed Shopping Connector v0.3.0 for dm. Test with small quantities and verify the actual cart.
+5. Test camera permissions and scan known codes on each device.

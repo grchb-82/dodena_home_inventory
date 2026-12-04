@@ -16,4 +16,8 @@ Barcode, QR and NFC scans identify targets; they do not authorize a transaction.
 
 ## Reporting
 
-Report suspected vulnerabilities privately through GitHub's private vulnerability reporting feature if available, or request a private reporting channel without disclosing details in a public issue. Never publish database passwords, authentication hashes, HA tokens, unredacted logs or personal data. Include version, affected component and reproduction steps using test data.
+Report suspected vulnerabilities privately to support@dodena.de or through GitHub's private vulnerability reporting feature if available, or request a private reporting channel without disclosing details in a public issue. Never publish database passwords, authentication hashes, HA tokens, unredacted logs or personal data. Include version, affected component and reproduction steps using test data.
+
+## Optional retailer access and camera
+
+The dm MCP client connects to a fixed HTTPS endpoint without retailer credentials and rejects redirects. Calls are administrator-only, user-triggered, serialized and rate-limited; external data is validated and treated as untrusted. Do not enter personal information into catalogue queries. Camera frames remain local. The separate shopping connector uses the existing browser session; its page-world bridge is not a trusted security boundary. Always verify the actual cart; no automatic purchase or retry. Live HAOS, MariaDB and Firefox testing remains required.

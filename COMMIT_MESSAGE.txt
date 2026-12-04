@@ -1,12 +1,8 @@
-Release v0.1.14 – Statistics, Forecasting & Usability Update
+Release v0.1.15 – Local Camera Scanner, dm Integration and Settings
 
-- Fix global and location-specific minimum and target stock presentation
-- Reuse the existing replenishment planner for effective stock thresholds
-- Add read-only consumption, purchasing and inventory statistics with hierarchical filters
-- Add conservative consumption forecasts and reconstructed stock history
-- Localize date, time, quantity and currency display; resolve available HA user names
-- Add copyable article numbers and storage location IDs
-- Publish committed stock changes and newly observed minimum/reorder events
-- Persist the latest graphical automation result in HA Storage
-- Extend regression, security, database and browser checks
-- Preserve database schema 12, Database Guard, connectors, branding and MIT license
+- Decouple camera access from native BarcodeDetector and bundle a local ZXing decoder
+- Add user-confirmed dm catalogue import, offer prices, experimental store lookup and cart handoff
+- Add persistent inventory preferences and configurable forecasting and expiry windows
+- Migrate schema 12 to 13 additively and retain dedicated database guard protections
+- Preserve existing stock, order, automation and retailer workflows where unaffected
+- Add third-party license notices, support contact and regression coverage

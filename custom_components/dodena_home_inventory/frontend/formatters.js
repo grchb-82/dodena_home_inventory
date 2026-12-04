@@ -1,5 +1,9 @@
 /* Display only: never use localized text for arithmetic or database writes. */
-const language = hass => hass?.locale?.language || hass?.language || 'de-DE';
+let preferences = {display_locale:'auto',date_format:'auto'};
+export function setDisplayPreferences(data={}) {
+  preferences = {display_locale:['de-DE','en-GB','en-US'].includes(data.display_locale)?data.display_locale:'auto',date_format:['dmy','ymd','mdy'].includes(data.date_format)?data.date_format:'auto'};
+}
+const language = hass => preferences.display_locale==='auto' ? (hass?.locale?.language || hass?.language || 'de-DE') : preferences.display_locale;
 
 export function formatQuantity(value, hass, maximumFractionDigits = 3) {
   if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '—';
@@ -22,7 +26,12 @@ export function formatDateTime(value, hass, epoch = null) {
   if (!Number.isFinite(date.getTime())) return raw || '—';
   const zone = naive && epoch == null ? 'UTC' : hass?.config?.time_zone;
   const options = {day: '2-digit', month: '2-digit', year: 'numeric', ...(zone ? {timeZone: zone} : {})};
-  const day = new Intl.DateTimeFormat(language(hass), options).format(date);
+  const dateFormatter = new Intl.DateTimeFormat(language(hass), options);
+  let day = dateFormatter.format(date);
+  if(preferences.date_format!=='auto') {
+    const parts=Object.fromEntries(dateFormatter.formatToParts(date).map(p=>[p.type,p.value]));
+    day = preferences.date_format==='ymd' ? `${parts.year}-${parts.month}-${parts.day}` : preferences.date_format==='mdy' ? `${parts.month}/${parts.day}/${parts.year}` : `${parts.day}.${parts.month}.${parts.year}`;
+  }
   if (dateOnly && epoch == null) return day;
   const time = new Intl.DateTimeFormat(language(hass), {hour: '2-digit', minute: '2-digit', second: '2-digit', ...(zone ? {timeZone: zone} : {})}).format(date);
   return `${day} ${time}`;

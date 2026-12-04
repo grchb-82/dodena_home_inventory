@@ -14,7 +14,7 @@ class InventorySensor(CoordinatorEntity, SensorEntity):
         self._attr_translation_key = key
         self._attr_unique_id = f'{entry.entry_id}_{key}'
         self._attr_icon = icon
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN,entry.entry_id)}, name='DODENA Home Inventory', manufacturer='DODENA', model='Home Inventory', sw_version='0.1.14')
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN,entry.entry_id)}, name='DODENA Home Inventory', manufacturer='DODENA', model='Home Inventory', sw_version='0.1.15')
     @property
     def native_value(self):
         return self.coordinator.data[self.key]

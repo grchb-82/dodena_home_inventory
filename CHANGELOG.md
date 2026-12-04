@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+- Kamera unabhängig von BarcodeDetector, lokaler ZXing-JS-Fallback für EAN/UPC/QR, Kameraauswahl und Freigabe.
+- dm-Angebote, MCP-Katalog und bestätigter Artikelimport, Preiszeitstempel, experimentelle Filialauskunft und Shopping Connector v0.3.0.
+- Persistente Anzeige-, Standardwert-, Prognose- und MHD-Einstellungen in HA Storage.
+- Additive MariaDB-Migration auf Schema 13; dedizierter Database Guard bleibt aktiv.
+- Supportadresse und Drittbibliothekslizenzen, erweiterte Regressionstests.
+
 ## 0.1.14
 - Globale und lokale Mindest-/Sollbestände eindeutig angezeigt, nicht vorhandene lokale Vorgaben nicht als Nullwerte dargestellt; bestehende explizite lokale Vorgaben unverändert.
 - Verbrauchs-, Einkaufs-, Kosten- und Lagerstatistiken mit hierarchischen Filtern, Zeitvergleich, rekonstruiertem Bestandsverlauf und konservativer Verbrauchsprognose.
