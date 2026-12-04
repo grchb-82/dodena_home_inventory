@@ -9,6 +9,8 @@ from .panel import register_panel, remove_panel
 from .websocket import register as register_websocket
 from .services import register as register_services
 from .rules import RuleManager
+from .events import new_threshold_events
+from homeassistant.core import CoreState
 
 async def async_setup(hass, config):
     register_services(hass)
@@ -21,9 +23,17 @@ class InventoryCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, engine):
         super().__init__(hass, _LOGGER, name='DODENA Home Inventory', config_entry=entry, update_interval=timedelta(seconds=60))
         self.engine = engine
+        self.thresholds = None
     async def _async_update_data(self):
         try:
-            return await self.hass.async_add_executor_job(snapshot, self.engine)
+            data = await self.hass.async_add_executor_job(snapshot, self.engine)
+            current = data.pop("thresholds")
+            # Never alert during startup, or replay existing alerts on restart.
+            if self.hass.state == CoreState.running:
+                for name, payload in new_threshold_events(self.thresholds, current):
+                    self.hass.bus.async_fire(name, payload)
+            self.thresholds = current
+            return data
         except Exception as exc:
             raise UpdateFailed('Inventory database unavailable') from None
 

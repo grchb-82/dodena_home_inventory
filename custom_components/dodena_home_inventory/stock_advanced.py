@@ -36,7 +36,8 @@ def serial(rows):
 
 def details(engine):
     with engine.connect() as c:
-        return {'lots':serial(c.execute(text('SELECT * FROM inventory ORDER BY CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END,expires_on,id')).mappings()), 'policies':serial(c.execute(text('SELECT * FROM stock_policies')).mappings()), 'history':serial(c.execute(text('SELECT m.*,p.name AS product_name, EXISTS(SELECT 1 FROM stock_requests r WHERE r.reversed_group=m.group_key) AS reversed FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.id DESC LIMIT 200')).mappings())}
+        epoch = ', UNIX_TIMESTAMP(m.created_at) AS created_epoch' if c.dialect.name != 'sqlite' else ''
+        return {'lots':serial(c.execute(text('SELECT * FROM inventory ORDER BY CASE WHEN expires_on IS NULL THEN 1 ELSE 0 END,expires_on,id')).mappings()), 'policies':serial(c.execute(text('SELECT * FROM stock_policies')).mappings()), 'history':serial(c.execute(text('SELECT m.*,p.name AS product_name, EXISTS(SELECT 1 FROM stock_requests r WHERE r.reversed_group=m.group_key) AS reversed' + epoch + ' FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.id DESC LIMIT 200')).mappings())}
 
 def book(engine, data, actor, *, connection=None, order_receipt=False):
     """Use the same ledger for UI, automation, and atomic order receipts."""
@@ -147,7 +148,9 @@ def book(engine, data, actor, *, connection=None, order_receipt=False):
         movement_op='order_receipt' if order_receipt else {'auto_consume':'consume','auto_dispose':'dispose','auto_transfer':'transfer','set_stock':'correction'}.get(op,op)
         for i,(r,d) in enumerate(changes):
             c.execute(text('''INSERT INTO stock_movements(product_id,location_id,inventory_id,quantity_delta,reason,event_key,actor_id,operation,note,group_key) VALUES(:p,:l,:i,:q,:r,:k,:a,:r,:n,:g)'''),{'p':pid,'l':r['location_id'],'i':r['id'],'q':str(d),'r':movement_op,'k':key+':'+str(i),'a':actor,'n':note,'g':key})
-    return {'ok':True}
+    return {'ok':True, 'booking': {'product_id': pid, 'article_number': p.get('article_number'),
+            'operation': movement_op, 'changes': [{'location_id': r['location_id'],
+            'quantity_delta': str(d)} for r, d in changes]}}
 
 def save_policy(engine,data):
     pid=ident(data.get('product_id')); lid=ident(data.get('location_id'))

@@ -65,7 +65,7 @@ class RuleTest(unittest.IsolatedAsyncioTestCase):
         def listen(event, callback):
             self.callback = callback
             return lambda: setattr(self, 'callback', None)
-        self.hass.bus = types.SimpleNamespace(async_listen=listen)
+        self.hass.bus = types.SimpleNamespace(async_listen=listen, async_fire=lambda *args, **kwargs: None)
         async def executor(fn, *args): return fn(*args)
         self.hass.async_add_executor_job = executor
         async def refresh(): self.refreshes += 1
@@ -123,6 +123,28 @@ class RuleTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(other.stop)
         self.assertFalse(other.list()[0]['enabled']);self.assertEqual(other.list()[0]['location_id'],1)
         await other.delete(rid);self.assertEqual(other.list(),[])
+
+    async def test_last_result_survives_reload(self):
+        rid = (await self.m.save(self.data()))['id']
+        self.fire('off','on'); await self.drain()
+        original = dict(self.m.results[rid])
+        await self.m.stop()
+        other = manager_module.RuleManager(self.hass, self.entry, self.coord)
+        await other.start(); self.addAsyncCleanup(other.stop)
+        self.assertEqual(other.list()[0]['last_result'], original)
+        await other.delete(rid)
+        self.assertEqual(self.hass.saved[other.store.key]['results'], {})
+
+    async def test_result_storage_failure_does_not_repeat_stock(self):
+        rid = (await self.m.save(self.data()))['id']
+        self.hass.silent_fail = True
+        self.fire('off','on'); await self.drain()
+        self.assertEqual(self.stock(), 4)
+        self.assertIn('nicht dauerhaft gespeichert', self.m.results[rid]['status'])
+        self.hass.silent_fail = False
+        self.fire('off','on'); await self.drain()
+        self.assertEqual(self.stock(), 4)
+        self.assertEqual(self.m.results[rid]['status'], 'Bereits gebucht')
 
     async def test_bad_rule_validation(self):
         for changes in [dict(quantity='1.0001'),dict(quantity='0'),dict(location_id=0),dict(location_id=99),dict(article_number='ART-3'),dict(entity_id='invalid'),dict(entity_id='sensor.own'),dict(entity_id='sensor.missing'),dict(to_state='unknown'),dict(from_state='on'),dict(operation='get_stock'),dict(enabled='false'),dict(operation='transfer',destination_id=1),dict(operation='restock',article_number='ART-2')]:

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from importlib.util import find_spec
 from sqlalchemy import create_engine, text, URL
 from .const import DEFAULT_DATABASE
@@ -10,6 +11,7 @@ from .location_v8 import migrate_locations
 from .categories import migrate_categories
 from .stock_advanced import migrate_stock
 from .replenishment import read_plan
+from .events import threshold_state
 from .orders import migrate_orders
 from .database_guard import DatabaseSafetyError, verify_database, verify_structure
 from .identifiers import migrate_identifiers
@@ -98,5 +100,7 @@ def snapshot(engine):
           (SELECT version FROM schema_version WHERE id=1) AS schema_version,
           (SELECT COUNT(*) FROM products WHERE active=TRUE) AS products,
           (SELECT COUNT(*) FROM locations) AS locations''')).mappings().one())
-        result["low_stock"] = len(read_plan(conn))
+        plans = read_plan(conn, include_all=True)
+        result["low_stock"] = sum(1 for plan in plans if Decimal(plan["need"]) > 0)
+        result["thresholds"] = threshold_state(plans)
         return result

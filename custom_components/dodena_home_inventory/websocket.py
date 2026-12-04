@@ -3,6 +3,7 @@ import logging
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from .const import DOMAIN
+from .events import booking_event
 from .article_schema import list_articles, save_article
 from .amazon import list_offers, save_offer
 _LOGGER=logging.getLogger(__name__)
@@ -116,6 +117,8 @@ def register(hass):
         for command in RULE_COMMANDS: websocket_api.async_register_command(hass,command)
         from .identifier_websocket import COMMANDS as IDENTIFIER_COMMANDS
         for command in IDENTIFIER_COMMANDS: websocket_api.async_register_command(hass,command)
+        from .statistics_websocket import statistics_list
+        websocket_api.async_register_command(hass,statistics_list)
         hass.data[key]=True
 
 from .stock import list_stock, book_stock
@@ -143,6 +146,7 @@ async def stock_book(hass, connection, msg):
         _LOGGER.error('Stock booking failed')
         connection.send_error(msg['id'],'inventory_error','Buchungsstatus unklar. Bestand vor erneutem Buchen aktualisieren.')
     else:
+        booking_event(hass, result)
         connection.send_result(msg['id'],result)
         await c.async_request_refresh()
 
@@ -265,6 +269,20 @@ async def advanced_operation(hass, connection, msg, fn, *args):
         _LOGGER.error('Advanced stock operation failed')
         connection.send_error(msg['id'],'inventory_error','Bestandsoperation fehlgeschlagen; Bestand aktualisieren.')
     else:
+        if fn is details:
+            # Resolve only IDs present in the returned journal, to admins only.
+            actors = {row.get('actor_id') for row in result['history']}
+            names = {}
+            try:
+                names = {u.id: u.name for u in await hass.auth.async_get_users() if u.id in actors and u.name}
+                rules = getattr(c, 'rule_manager', None)
+                if rules:
+                    names.update({'rule:' + r['id']: r['name'] for r in rules.list() if 'rule:' + r['id'] in actors})
+            except Exception:
+                _LOGGER.warning('Inventory actor names unavailable')
+            result['actor_names'] = names
+        else:
+            booking_event(hass, result)
         connection.send_result(msg['id'],result)
         if fn is not details: await c.async_request_refresh()
 
@@ -288,12 +306,12 @@ async def stock_policy(hass,connection,msg):
 
 from .replenishment import list_replenishment
 
-@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/replenishment/list'})
+@websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/replenishment/list', vol.Optional('include_all', default=False): bool})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def replenishment_list(hass, connection, msg):
     try:
-        result = await hass.async_add_executor_job(list_replenishment, coordinator(hass).engine)
+        result = await hass.async_add_executor_job(list_replenishment, coordinator(hass).engine, msg.get('include_all', False))
         connection.send_result(msg['id'], result)
     except Exception:
         _LOGGER.error('Replenishment plan failed')

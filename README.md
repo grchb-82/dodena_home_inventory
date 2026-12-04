@@ -2,7 +2,7 @@
 
 ![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.13**, Schema 12.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.14**, Schema 12.
 
 ## Funktionen
 
@@ -13,7 +13,8 @@ Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.13**, Sc
 - Grafische Bestandsregeln mit HA-Zustandswechseln
 - Barcode-, QR- und NFC-Kennungen mit bestätigten Bestandsbuchungen
 - Dezimalmengen für sämtliche Einheiten und Datenbankschutz vor Initialisierung/Migration
-- Statistiken folgen.
+- Verbrauchs-, Lager- und Einkaufsstatistiken, Restreichweite und Bestandsprognosen
+- HA-Ereignisse nach Bestandsbuchungen und bei neu erreichten Bestandsgrenzen
 
 ## Installation
 
@@ -24,7 +25,7 @@ Voraussetzungen: Home Assistant ab 2026.11 (vorgesehene Mindestversion, nicht au
 3. Home Assistant neu starten; unter Geräte & Dienste DODENA Home Inventory hinzufügen. Host (typisch `core-mariadb`), Port 3306, Benutzer und Passwort eingeben.
 4. Home Inventory in der Seitenleiste öffnen (Administrator).
 
-Beim Upgrade auf v0.1.13 wird Schema 12 automatisch ergänzt; bestehende Daten bleiben erhalten. Auch ältere unterstützte Schemaversionen werden migriert. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
+Beim Upgrade von v0.1.13 auf v0.1.14 bleibt Schema 12 unverändert. Ältere unterstützte Schemaversionen werden wie bisher automatisch migriert. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
 
 ## Kategorien
 
@@ -36,8 +37,8 @@ Kategorien anlegen, bearbeiten, verschieben und unbenutzte Blattkategorien lösc
 - Wareneingang an gewählten Lagerort; Verbrauch, Entsorgung, Umbuchung, Inventur und Korrektur je Bestandsposition. Bei MHD-/Chargenartikeln werden die aktivierten Pflichtfelder beim Zugang geprüft. Bei bestehenden Altbeständen ohne MHD/Charge werden keine Daten erfunden.
 - FEFO: Bestandspositionen nach frühestem MHD sortiert, früheste verfügbare datierte Position im gefilterten Bereich markiert. Verbrauch bleibt manuell auswählbar.
 - Umbuchungen und Stornos als gemeinsame Transaktion, Schutz vor negativen Beständen, Mengen in DECIMAL(14,3), auch Bruchteile bei Stückartikeln. Inventur vergleicht den erwarteten mit dem aktuellen Bestand.
-- Letzte 200 Bewegungen mit Benutzer-ID, Bemerkung und Gegenbuchung für neue Buchungen. Alte Bewegungen bleiben erhalten, haben aber keine neuen Auditfelder und können nicht automatisch storniert werden.
-- Optionale Mindest-/Sollvorgaben pro Lagerbereich speichern. Die Nachbestellplanung berücksichtigt diese Vorgaben (siehe unten).
+- Letzte 200 Bewegungen mit lokalisiertem Datum, Uhrzeit und Mengen, auflösbarem HA-Benutzernamen (sonst ID), Bemerkung und Gegenbuchung für neue Buchungen. Alte Bewegungen bleiben erhalten, haben aber keine neuen Auditfelder und können nicht automatisch storniert werden.
+- Globale Mindest-/Sollvorgaben werden aus den Artikelstammdaten übernommen. Im Min./Soll-Dialog sind eigene Lagerbereichsvorgaben eindeutig gekennzeichnet; ohne lokale Vorgabe werden die globalen Werte als Ausgangswerte angezeigt. Lokale Vorgaben ersetzen die globale Nachbestellplanung. Bestehende explizite Nullvorgaben werden nicht automatisch entfernt.
 - Inventur derzeit als Einzelbuchung je Bestandsposition; keine persistenten Sammelinventuren oder Inventurabschlüsse. Native Verbrauchs- und Umbuchungsaktionen verteilen per FEFO innerhalb des gewählten Lagerorts. Vollständige Bewegungsfilter und Paginierung folgen.
 
 ## Automatische Nachbestellplanung (v0.1.10)
@@ -109,7 +110,7 @@ Unter **Automatisierung → Regel hinzufügen** eine HA-Entität, einen optional
 - Kein Startauslöser, keine reine Attributänderung, kein Wechsel von oder zu `unknown`/`unavailable`. Ausfallzeiten werden nicht rückwirkend verarbeitet.
 - Beim Speichern wird der Standardlagerort aufgelöst und fest gespeichert. Bei MHD-/Chargenpflicht feste Werte angeben; dynamische Werte und komplexe Trigger weiterhin über native HA-Automationen konfigurieren.
 - Regeln werden in der HA-eigenen Storage-Datei `dodena_home_inventory.rules.<entry_id>` gespeichert. HA-Konfiguration zusätzlich zu MariaDB sichern. Die Regelspeicherung benötigt keine eigene MariaDB-Tabelle.
-- Letztes Ergebnis ist bis zum Neustart abrufbar (Aktualisieren); erfolgreiche Bewegungen bleiben dauerhaft im Bestandsjournal. Fehler werden protokolliert, nicht automatisch wiederholt. Deaktivieren/Löschen verhindert noch nicht gestartete Buchungen; bereits laufende Buchungen können abgeschlossen werden.
+- Letztes Ergebnis wird seit v0.1.14 zusammen mit den Regeln in HA Storage gespeichert (Aktualisieren); erfolgreiche Bewegungen bleiben dauerhaft im Bestandsjournal. Fehler werden protokolliert, nicht automatisch wiederholt. Deaktivieren/Löschen verhindert noch nicht gestartete Buchungen; bereits laufende Buchungen können abgeschlossen werden.
 - Eigene Inventory-Entitäten sind als Auslöser gesperrt. Indirekte Automationskreise und parallel erstellte HA-Automationen selbst vermeiden.
 - Die Integration liefert das Regal-Icon in 256/512 px und für den Panel-Header mit transparentem Hintergrund.
 
@@ -153,3 +154,40 @@ Die Ausgabe kann Authentifizierungsinformationen enthalten; nicht öffentlich te
 Vor Initialisierung und Migration prüft `database_guard.py` die ausgewählte Datenbank, den effektiven Benutzer, direkte Rechte, sichtbare Datenbanken, vorhandene Tabellen, Schema-Kennung, Speicher-Engine, Trigger und datenbankübergreifende Fremdschlüssel. Unsichere oder unbekannte Strukturen werden abgelehnt, nicht automatisch repariert. Keine Änderung fremder Tabellen oder Datenbankrechte. Die offizielle MariaDB-App verwendet konventionelle Datenbank-Grants; unmaskierte Unterstriche können dabei als Platzhalter wirken. Der Guard prüft zusätzlich sichtbare Datenbanken. Explizit maskierte Unterstriche sind strenger. Rechteänderungen erfordern eine erneute Prüfung durch Neustart.
 
 Die Schutzprüfung ist keine Sandbox für HA-Custom-Integrationen. Sie ersetzt weder Backups noch einen vollständigen Security-Audit. Details: [SECURITY.md](SECURITY.md).
+
+
+## Statistiken, Prognosen und HA-Ereignisse (v0.1.14)
+
+Unter **Statistiken** den Zeitraum (heute, diese Woche, dieser Monat, dieses Jahr, letzte 30 Tage oder individuell), Artikel, Kategorie und Lagerbereich auswählen. Unterbereiche werden einbezogen. Das Zeitfenster umfasst höchstens 366 Kalendertage. Die Anzeige vergleicht den gewählten Zeitraum mit dem gleich langen Vorzeitraum. Datum und Uhrzeit nutzen die HA-Sprache und HA-Zeitzone, sofern ein eindeutiger Zeitstempel vorliegt. Historische Datumswerte ohne Offset werden nicht durch eine erratene Zeitzone verschoben.
+
+- Verbrauch: nur als Verbrauch protokollierte Buchungen, einschließlich älterer Buchungen mit Grund `Verbrauch`. Stornierte Originalbuchungen, Umbuchungen, Entsorgung, Korrekturen und Inventur sind kein Verbrauch. Unterschiedliche Mengeneinheiten werden nicht summiert. Verbrauchstage machen Artikel über unterschiedliche Einheiten hinweg vergleichbar.
+- Prognose: durchschnittlicher Verbrauch aus höchstens 30 abgeschlossenen Tagen; mindestens sieben beobachtete Kalendertage und zwei unterschiedliche Verbrauchstage. Tage ohne Verbrauch werden mitgerechnet. Der Prognosezeitraum ist unabhängig vom gewählten Statistikzeitraum. Die Schätzung ignoriert zukünftige Wareneingänge; ein fehlender oder nicht passender Mindestbestand wird nicht als null ausgegeben. Ein früher erster Journaleintrag belegt nicht, dass die gesamte Historie vollständig ist.
+- Historischer Bestandsverlauf: vom aktuellen Bestand aus anhand der aufgezeichneten Bewegungen rückwärts rekonstruiert; fehlende oder unplausible historische Bestände sind keine erfundenen Nullwerte.
+- Kosten: historischer Packungspreis × bestellte Menge in Packungseinheiten; Entwürfe und stornierte Restmengen zählen nicht. Bei stornierten Teilbestellungen zählen erhaltene Mengen anteilig. Das sind Warenwerte, keine nachgewiesenen Zahlungen. Versand, Gebühren und Erstattungen werden nicht ermittelt. Fehlende Preise werden gezählt und nicht als kostenlos behandelt.
+- Lagerwert: Näherung aus dem günstigsten hinterlegten EUR-Einheitspreis pro Artikel; unbepreiste Artikel werden separat gezählt. MHD und Istbestand sind aktuelle Werte, auch wenn ein historischer Zeitraum ausgewählt wird. Für Gebäude-/Lagerbereichswerte den entsprechenden Lagerbereich auswählen.
+- Bei sehr umfangreichen Bewegungs-/Bestelldaten ist die Auswertung auf jeweils 100.000 Datensätze begrenzt; statt unvollständiger Ergebnisse erscheint eine Fehlermeldung. Für sehr alte Zeiträume kann auch ein kürzeres Fenster zu viele nachfolgende Bewegungen für die Rekonstruktion benötigen.
+- Benutzerauflösung erfolgt nur über die Admin-Schnittstelle; historische IDs werden nicht umgeschrieben. Artikelnummern und Lagerort-IDs sind unter Automatisierung kopierbar.
+
+### Ereignisse für eigene HA-Automationen
+
+| Ereignistyp | Auslösung |
+|---|---|
+| `dodena_home_inventory_stock_changed` | Nach einer erfolgreich abgeschlossenen Bestandsbuchung mit tatsächlicher Mengenänderung. Keine erneute Meldung bei identischem Buchungsschlüssel. |
+| `dodena_home_inventory_minimum_reached` | Neu beobachtete Unterschreitung oder Erreichen einer aktiven physischen Bestandsgrenze je Artikel und Lagerbereich (`location_id: null` = global). |
+| `dodena_home_inventory_reorder_needed` | Neu beobachteter Nachbestellbedarf je Artikel; offene Bestellungen werden wie bisher angerechnet. |
+
+Die beiden Schwellenereignisse entstehen bei der Coordinator-Aktualisierung (nach Buchungen bzw. regulär alle 60 Sekunden), nicht bei jeder einzelnen Zwischenänderung. Bereits beim Start bestehende Zustände werden als Ausgangslage übernommen und nicht erneut gemeldet. Die Ereignisse sind keine dauerhafte Warteschlange und werden nach Ausfall nicht nachgeliefert. Konfigurations- und Bestellstatusänderungen können neue Schwellenzustände auslösen. Keine parallelen Automationen mit ungewollter Rückkopplung betreiben.
+
+Beispiel für einen nativen HA-Ereignisauslöser:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: dodena_home_inventory_minimum_reached
+    event_data:
+      article_number: ART-000004
+```
+
+Das Buchungsereignis enthält unter anderem `product_id`, `article_number`, `operation`, `quantity_delta`, `location_id` und `changes` (einzelne Mengenänderungen je Lagerort). Dezimalwerte sind Zeichenketten. Eine Umbuchung hat netto null und enthält trotzdem Quell- und Zielbewegungen. Notizen und Benutzer-IDs werden nicht über das Buchungsereignis veröffentlicht.
+
+**Upgrade:** MariaDB-Schema bleibt auf 12; keine neuen Laufzeitabhängigkeiten. Vor dem Update trotzdem HA-Konfiguration und MariaDB sichern. Der Database Guard und die dedizierte Rechtevergabe bleiben unverändert. Die Tests verwenden SQLite, simulierte HA-/MariaDB-Schnittstellen und Chromium; die produktive HAOS-/MariaDB-Installation muss separat validiert werden.

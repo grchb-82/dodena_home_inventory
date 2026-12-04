@@ -1,0 +1,12 @@
+Release v0.1.14 – Statistics, Forecasting & Usability Update
+
+- Fix global and location-specific minimum and target stock presentation
+- Reuse the existing replenishment planner for effective stock thresholds
+- Add read-only consumption, purchasing and inventory statistics with hierarchical filters
+- Add conservative consumption forecasts and reconstructed stock history
+- Localize date, time, quantity and currency display; resolve available HA user names
+- Add copyable article numbers and storage location IDs
+- Publish committed stock changes and newly observed minimum/reorder events
+- Persist the latest graphical automation result in HA Storage
+- Extend regression, security, database and browser checks
+- Preserve database schema 12, Database Guard, connectors, branding and MIT license

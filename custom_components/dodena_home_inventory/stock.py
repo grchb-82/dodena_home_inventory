@@ -16,17 +16,19 @@ def list_stock(engine):
 def book_stock(engine, product_id, amount, event_key):
     delta = decimal_input(amount, maximum='999999999.999', zero=False, signed=True)
     with engine.begin() as c:
-        p=c.execute(text('SELECT id,unit,default_location_id,expiration_tracking,batch_tracking FROM products WHERE id=:id AND active=TRUE FOR UPDATE'),{'id':product_id}).mappings().first()
+        p=c.execute(text('SELECT id,article_number,unit,default_location_id,expiration_tracking,batch_tracking FROM products WHERE id=:id AND active=TRUE FOR UPDATE'),{'id':product_id}).mappings().first()
         if not p: raise ValueError('Aktiver Artikel nicht gefunden.')
-        if c.execute(text('SELECT id FROM stock_movements WHERE event_key=:key'),{'key':event_key}).first(): return {'ok':True}
-        if p['expiration_tracking'] or p['batch_tracking']: raise ValueError('MHD-/Chargenartikel benötigen die spätere Chargenverwaltung.')
+        if c.execute(text('SELECT id FROM stock_movements WHERE event_key=:key'),{'key':event_key}).first(): return {'ok':True,'duplicate':True}
+        if p['expiration_tracking'] or p['batch_tracking']: raise ValueError('Für Artikel mit MHD oder Charge bitte die erweiterte Bestandsverwaltung oder die nativen HA-Aktionen verwenden.')
         loc=p['default_location_id']
         if loc is None:
             c.execute(text("INSERT INTO locations (name) VALUES ('Nicht zugeordnet') ON DUPLICATE KEY UPDATE name=name"))
             loc=c.execute(text("SELECT id FROM locations WHERE name='Nicht zugeordnet'")).scalar_one()
         rows=c.execute(text('SELECT id,quantity,location_id FROM inventory WHERE product_id=:p AND expires_on IS NULL AND batch_number IS NULL ORDER BY id FOR UPDATE'),{'p':product_id}).mappings().all()
         if delta<0 and sum((r['quantity'] for r in rows),Decimal(0)) < -delta: raise ValueError('Nicht genügend Bestand vorhanden.')
+        changes = []
         def movement(row_id, location, change, key):
+            changes.append({'location_id': location, 'quantity_delta': str(change)})
             c.execute(text('UPDATE inventory SET quantity=quantity+:q WHERE id=:i'),{'q':change,'i':row_id})
             c.execute(text('INSERT INTO stock_movements (product_id,location_id,inventory_id,quantity_delta,reason,event_key) VALUES (:p,:l,:i,:q,:r,:k)'),{'p':product_id,'l':location,'i':row_id,'q':change,'r':'Wareneingang' if change>0 else 'Verbrauch','k':key})
         if delta>0:
@@ -41,4 +43,4 @@ def book_stock(engine, product_id, amount, event_key):
                     movement(r['id'],r['location_id'],-take,event_key if remaining==-delta else f'{event_key}:{i}')
                     remaining-=take
                 if not remaining: break
-    return {'ok':True}
+    return {'ok':True, 'booking': {'product_id': product_id, 'article_number': p['article_number'], 'operation': 'receipt' if delta>0 else 'consume', 'changes': changes}}

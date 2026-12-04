@@ -3,6 +3,7 @@ import logging
 import voluptuous as vol
 from homeassistant.components import websocket_api
 from .const import DOMAIN
+from .events import booking_event
 from .orders import list_orders,create_order,change_status,receive
 _LOGGER=logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ def make_command(name,fn,write=False,actor=False):
             _LOGGER.error('Order operation failed')
             connection.send_error(msg['id'],'inventory_error','Bestellstatus unklar. Vor Wiederholung aktualisieren.')
         else:
+            if write: booking_event(hass, result)
             connection.send_result(msg['id'],result)
             if write: await c.async_request_refresh()
     return command

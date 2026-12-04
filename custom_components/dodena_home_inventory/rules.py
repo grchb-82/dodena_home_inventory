@@ -8,6 +8,7 @@ from homeassistant.helpers import entity_registry
 from .const import DOMAIN
 from .rule_logic import normalize_rule, matches, action_payload
 from .stock_actions import run_action
+from .events import booking_event
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class RuleManager:
         saved = await self.store.async_load()
         if saved is not None:
             self.rules = {r['id']: r for r in saved['rules']}
+            self.results = {rid: result for rid, result in saved.get('results', {}).items() if rid in self.rules}
         self.unsubscribe = self.hass.bus.async_listen(EVENT_STATE_CHANGED, self.on_state)
 
     async def stop(self):
@@ -45,15 +47,17 @@ class RuleManager:
     def list(self):
         return [{**r, 'last_result': self.results.get(r['id'])} for r in self.rules.values()]
 
-    async def persist(self, updated):
+    async def persist(self, updated, results=None):
         if self.stopping or self.hass.state != CoreState.running:
             raise ValueError('Home Assistant ist nicht vollständig gestartet oder wird beendet.')
-        expected = {'rules': list(updated.values())}
+        updated_results = self.results if results is None else results
+        expected = {'rules': list(updated.values()), 'results': {rid: value for rid, value in updated_results.items() if rid in updated}}
         await self.store.async_save(expected)
         # Store can log write failures without raising; verify the persisted result.
         if await self.store.async_load() != expected:
             raise ValueError('Regeln konnten nicht dauerhaft gespeichert werden.')
         self.rules = updated
+        self.results = expected['results']
 
     async def save(self, data):
         async with self.lock:
@@ -76,8 +80,7 @@ class RuleManager:
             updated = {**self.rules, rule['id']: rule}
             if len(updated) > 200:
                 raise ValueError('Maximal 200 Regeln.')
-            await self.persist(updated)
-            self.results.pop(rule['id'], None)
+            await self.persist(updated, {k: v for k, v in self.results.items() if k != rule['id']})
             return {'id': rule['id']}
 
     async def disable(self, rid):
@@ -94,7 +97,6 @@ class RuleManager:
                 raise ValueError('Regel nicht verfügbar.')
             updated = {k: r for k, r in self.rules.items() if k != rid}
             await self.persist(updated)
-            self.results.pop(rid, None)
             return {'id': rid}
 
     @callback
@@ -118,6 +120,7 @@ class RuleManager:
                 return
             try:
                 result = await self.hass.async_add_executor_job(run_action, self.coordinator.engine, rule['operation'], action_payload(rule, transition), f'rule:{rid}')
+                booking_event(self.hass, result)
                 status = 'Bereits gebucht' if result.get('duplicate') else 'Gebucht'
                 try:
                     await self.coordinator.async_request_refresh()
@@ -130,5 +133,12 @@ class RuleManager:
             except Exception:
                 status = 'Fehler: Buchungsstatus vor Wiederholung prüfen.'
                 _LOGGER.exception('Inventory rule %s failed', rid)
-            if self.rules.get(rid) is rule:
-                self.results[rid] = {'status': status, 'time': transition}
+            async with self.lock:
+                if self.rules.get(rid) is rule:
+                    result = {'status': status, 'time': transition}
+                    try:
+                        await self.persist(self.rules, {**self.results, rid: result})
+                    except Exception:
+                        # A storage error must never cause the committed booking to be retried.
+                        self.results[rid] = {**result, 'status': status + ' (Ergebnis nicht dauerhaft gespeichert)'}
+                        _LOGGER.error('Inventory rule result could not be saved')

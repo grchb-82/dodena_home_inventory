@@ -29,7 +29,8 @@ def digest(data):
 
 def list_orders(engine):
     with engine.connect() as c:
-        orders=serial(c.execute(text('SELECT o.*,s.name supplier_name FROM orders o JOIN suppliers s ON s.id=o.supplier_id ORDER BY o.id DESC')).mappings())
+        epoch = ', UNIX_TIMESTAMP(o.created_at) AS created_epoch' if c.dialect.name != 'sqlite' else ''
+        orders=serial(c.execute(text('SELECT o.*,s.name supplier_name' + epoch + ' FROM orders o JOIN suppliers s ON s.id=o.supplier_id ORDER BY o.id DESC')).mappings())
         items=serial(c.execute(text('SELECT i.*,p.name product_name,p.article_number,p.unit,p.expiration_tracking,p.batch_tracking FROM order_items i JOIN products p ON p.id=i.product_id ORDER BY i.id')).mappings())
         grouped=defaultdict(list)
         for i in items: grouped[i['order_id']].append(i)
@@ -106,4 +107,4 @@ def receive(engine,data,actor):
         c.execute(text('INSERT INTO order_receipts(event_key,item_id,request_hash,quantity) VALUES(:k,:i,:h,:q)'),{'k':k,'i':iid,'h':h,'q':str(amount)})
         remaining=c.execute(text('SELECT COUNT(*) FROM order_items WHERE order_id=:o AND received_quantity<quantity'),{'o':oid}).scalar_one()
         c.execute(text('UPDATE orders SET status=:s WHERE id=:o'),{'s':'partially_received' if remaining else 'received','o':oid})
-    return {'ok':True}
+    return result

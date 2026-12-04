@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.14
+- Globale und lokale Mindest-/Sollbestände eindeutig angezeigt, nicht vorhandene lokale Vorgaben nicht als Nullwerte dargestellt; bestehende explizite lokale Vorgaben unverändert.
+- Verbrauchs-, Einkaufs-, Kosten- und Lagerstatistiken mit hierarchischen Filtern, Zeitvergleich, rekonstruiertem Bestandsverlauf und konservativer Verbrauchsprognose.
+- Zentrale lokalisierte Anzeige von Datum/Uhrzeit, Mengen und Preisen; auflösbare HA-Benutzernamen, kopierbare Referenz-IDs.
+- HA-Ereignisse nach bestätigten Bestandsbuchungen und neu beobachteten Bestandsgrenzen/Nachbestellbedarf.
+- Letztes Regelergebnis dauerhaft in HA Storage; Schreibfehler führen nicht zu einer Wiederholung der Bestandsbuchung.
+- Schema 12 und Database Guard unverändert, keine neuen Laufzeitabhängigkeiten, MIT-Lizenz und Branding beibehalten.
+- Erweiterte Statistik-, Ereignis-, Formatierungs-, Storage- und Regressionstests.
+
 ## 0.1.13
 - Barcode-, QR- und NFC-Zuordnungen für Artikel und Lagerorte; EAN-/UPC-Prüfziffern, lokale QR-Etiketten, Tastaturscanner und unterstützte Browser-Kamera.
 - Explizit bestätigte Bestandsbuchungen nach Scan, bestehende HA-Aktionen und Buchungsschlüssel wiederverwendet.

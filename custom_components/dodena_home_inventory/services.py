@@ -6,6 +6,7 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from .const import DOMAIN
+from .events import booking_event
 from .stock_actions import OPERATIONS, run_action
 
 _LOGGER=logging.getLogger(__name__)
@@ -41,6 +42,7 @@ def register(hass):
             except Exception as exc:
                 _LOGGER.error('Inventory action failed')
                 raise HomeAssistantError('Datenbankoperation fehlgeschlagen; Bestand vor erneutem Buchen prüfen.') from None
+            booking_event(hass, result, call.context)
             await c.async_request_refresh()
         return run
     for name in (*OPERATIONS,'get_stock'):

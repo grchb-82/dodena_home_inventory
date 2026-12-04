@@ -6,7 +6,7 @@ from sqlalchemy import text
 ZERO = Decimal(0)
 
 
-def plan(products, locations, lots, policies, incoming, offers):
+def plan(products, locations, lots, policies, incoming, offers, *, include_all=False):
     """Explicit policies override global policy. Nested scopes count child plans once.
 
     Incoming quantities without a destination cannot safely be assigned to local
@@ -30,7 +30,7 @@ def plan(products, locations, lots, policies, incoming, offers):
     result = []
     def d(value): return Decimal(str(value))
     for p in products:
-        if not p['active'] or not p['reorder_enabled']: continue
+        if not p['active'] or (not p['reorder_enabled'] and not include_all): continue
         pid = p['id']
         physical = sum((d(r['quantity']) for r in stocks[pid]), ZERO)
         outstanding = sum((d(r['quantity']) for r in pending[pid]), ZERO)
@@ -45,12 +45,12 @@ def plan(products, locations, lots, policies, incoming, offers):
             credited = outstanding if lid is None else sum((d(r['quantity']) for r in pending[pid] if lid in paths.get(r.get('location_id'), [])), ZERO)
             minimum, target = d(rule['min_stock']), d(rule['target_stock'])
             projected = actual + credited + child_need
-            need = max(ZERO, target-projected) if projected <= minimum else ZERO
+            need = max(ZERO, target-projected) if p['reorder_enabled'] and projected <= minimum else ZERO
             scopes.append({'location_id': lid, 'stock':str(actual), 'pending':str(credited), 'child_need':str(child_need), 'min_stock':str(minimum), 'target_stock':str(target), 'need':str(need)})
         total = sum((d(s['need']) for s in scopes), ZERO)
-        if not total: continue
+        if not total and not include_all: continue
         options=[]
-        for o in sources[pid]:
+        for o in sources[pid] if total else []:
             pack=d(o['pack_size'])
             if pack <= 0: continue
             packs=int((total/pack).to_integral_value(rounding=ROUND_CEILING))
@@ -63,18 +63,19 @@ def plan(products, locations, lots, policies, incoming, offers):
     return result
 
 
-def read_plan(conn):
+def read_plan(conn, *, include_all=False):
     def rows(sql): return conn.execute(text(sql)).mappings().all()
     return plan(
-        rows('SELECT id,name,article_number,unit,active,reorder_enabled,min_stock,target_stock FROM products WHERE active=TRUE AND reorder_enabled=TRUE ORDER BY name,id'),
+        rows('SELECT id,name,article_number,unit,active,reorder_enabled,min_stock,target_stock FROM products WHERE active=TRUE ORDER BY name,id'),
         rows('SELECT id,parent_id FROM locations'),
         rows('SELECT product_id,location_id,quantity FROM inventory'),
         rows('SELECT product_id,location_id,min_stock,target_stock FROM stock_policies'),
         rows("SELECT oi.product_id,oi.location_id,SUM(oi.quantity-oi.received_quantity) quantity FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status IN ('ordered','shipped','partially_received') GROUP BY oi.product_id,oi.location_id"),
         rows('SELECT id,product_id,supplier_id,sku,pack_size,price FROM product_offers WHERE currency=\'EUR\''),
+        include_all=include_all,
     )
 
 
-def list_replenishment(engine):
+def list_replenishment(engine, include_all=False):
     with engine.connect() as conn:
-        return read_plan(conn)
+        return read_plan(conn, include_all=include_all)

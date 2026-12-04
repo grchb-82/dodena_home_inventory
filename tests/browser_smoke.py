@@ -11,16 +11,31 @@ with sync_playwright() as p:
     import base64
     def data_url(source):
         return 'data:text/javascript;base64,'+base64.b64encode(source.encode()).decode()
-    category_url=data_url((root/'categories.js').read_text())
-    stock_url=data_url((root/'stock-advanced.js').read_text().replace('./categories.js?v=019',category_url))
-    plan_url=data_url((root/'replenishment.js').read_text())
-    automation_url=data_url((root/'automation.js').read_text())
-    orders_url=data_url((root/'orders.js').read_text())
-    rules_url=data_url((root/'rules.js').read_text())
-    identifier_url=data_url((root/'identifiers.js').read_text())
-    panel_url=data_url((root/'panel-v0113scan.js').read_text().replace('./categories.js?v=018',category_url).replace('./stock-advanced.js?v=0113',stock_url).replace('./orders.js?v=0113',orders_url).replace('./automation.js?v=0112',automation_url).replace('./replenishment.js?v=0110',plan_url).replace('./rules.js?v=0113',rules_url).replace('./identifiers.js?v=0113',identifier_url))
-    html='''<script type="module">\nimport \'/panel-v0113scan.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v0113scan\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'0\',target_stock:\'1\'}];\npanel.hass={states:{'binary_sensor.dishwasher':{state:'off'}},callService:async(domain,service,data)=>{window.scanCalls??=[];window.scanCalls.push({domain,service,data});await new Promise(r=>setTimeout(r,80));},callWS:async m=>{if(m.type.includes('/identifiers/')){window.identifierRows??=[];const op=m.type.split('/').pop();if(op==='list')return window.identifierRows;if(op==='save'){let row={...m.data,id:window.identifierRows.length+1};if(!row.code)row.code='qr-test-location';window.identifierRows.push(row);return row;}if(op==='delete'){window.identifierRows=window.identifierRows.filter(x=>x.id!==m.data.id);return {ok:true};}if(op==='last_tag')return {code:'nfc-test',time:new Date().toISOString()};if(op==='qr')return [[false,false,false],[false,true,false],[false,false,false]];if(op==='lookup'){if(m.data.code==='4006381333931')return {product_id:1,location_id:null};if(m.data.code==='qr-test-location')return {product_id:null,location_id:2};if(m.data.code==='nfc-test')return {product_id:1,location_id:null};throw Error('Kennung nicht gefunden');}}if(m.type.endsWith('/rules/list'))return window.savedRules||[];if(m.type.endsWith('/rules/save')){window.lastRule=m.data;window.savedRules=[{...m.data,id:'r1',location_id:m.data.location_id||1}];return {id:'r1'};}if(m.type.endsWith('/rules/disable')){window.savedRules[0].enabled=false;return {id:'r1'};}if(m.type.endsWith('/rules/delete')){window.savedRules=[];return {id:'r1'};}if(m.type.endsWith('/orders/list'))return window.savedOrders||[];if(m.type.endsWith('/orders/create')){window.lastOrder=m.data;window.savedOrders=[{id:1,supplier_name:'Amazon',status:m.data.status,external_ref:m.data.external_ref,created_at:'2026-12-03',items:[{id:1,product_name:'Filter A',article_number:'ART-1',quantity:'3',received_quantity:'0',unit:'pcs',location_id:m.data.items[0].location_id}]}];return {id:1};}if(m.type.endsWith('/orders/receive')){window.lastReceipt=m.data;window.savedOrders[0].items[0].received_quantity=m.data.amount;window.savedOrders[0].status='partially_received';return {ok:true};}if(m.type.endsWith('/orders/status')){window.savedOrders[0].status=m.data.status;return {ok:true};}if(m.type.endsWith(\'/replenishment/list\'))return [{product_id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',stock:'0',pending:'0',need:window.planNeed||'4',blocked:false,scopes:[{location_id:null,stock:'0',min_stock:'2',target_stock:'4',need:window.planNeed||'4'}],options:[{id:10,supplier_id:20,sku:'B09DSY4Z2T',pack_size:'3',price:'14.44',packs:2,quantity:'6',total_price:'28.88'}]}];if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [{...products[0],qty:'5'}];if(m.type.endsWith(\'/stock/details\'))return {lots:[{id:1,product_id:1,location_id:1,quantity:'5',expires_on:'2027-01-01',batch_number:'A'}],policies:[],history:[]};if(m.type.endsWith(\'/stock/advanced\')){window.lastBooking=m.data;return {ok:true};}if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,supplier_id:20,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'''
-    page.set_content(html.replace('/panel-v0113scan.js',panel_url))
+    # Resolve modules bottom-up so imports in data URLs remain valid.
+    def module_url(name, dependencies=None):
+        source = (root/name).read_text()
+        for path, target in (dependencies or {}).items():
+            source = source.replace(path, target)
+        return data_url(source)
+    category_url = module_url('categories.js')
+    formatter_url = module_url('formatters.js')
+    fmt = {'./formatters.js?v=0114':formatter_url}
+    stock_url = module_url('stock-advanced.js', {**fmt,'./categories.js?v=019':category_url})
+    plan_url = module_url('replenishment.js')
+    automation_url = module_url('automation.js')
+    orders_url = module_url('orders.js',fmt)
+    rules_url = module_url('rules.js',fmt)
+    identifier_url = module_url('identifiers.js')
+    statistics_url = module_url('statistics.js',fmt)
+    clipboard_url = module_url('clipboard.js')
+    panel_url = module_url('panel-v0114stats.js', {**fmt,
+        './categories.js?v=018':category_url,'./stock-advanced.js?v=0114':stock_url,
+        './orders.js?v=0114':orders_url,'./automation.js?v=0114':automation_url,
+        './replenishment.js?v=0114':plan_url,'./rules.js?v=0114':rules_url,
+        './identifiers.js?v=0113':identifier_url,'./statistics.js?v=0114':statistics_url,
+        './clipboard.js?v=0114':clipboard_url})
+    html='''<script type="module">\nimport \'/panel-v0114stats.js\';\nconst panel=document.createElement(\'dodena-inventory-panel-v0114stats\');\nconst categories=[{id:1,name:\'Haushalt\',parent_id:null,article_count:0},{id:2,name:\'Filter\',parent_id:1,article_count:1}];\nconst products=[{id:1,name:\'Filter A\',article_number:\'ART-1\',unit:\'pcs\',category_id:2,active:true,min_stock:\'2.250\',target_stock:\'10.500\'}];\npanel.hass={locale:{language:'de-DE'},config:{time_zone:'Europe/Berlin'},states:{'binary_sensor.dishwasher':{state:'off'}},callService:async(domain,service,data)=>{window.scanCalls??=[];window.scanCalls.push({domain,service,data});await new Promise(r=>setTimeout(r,80));},callWS:async m=>{if(m.type.endsWith('/statistics/list')){window.lastStats=m;return {start:m.start||'2026-11-05',end:m.end||'2026-12-04',today:'2026-12-04',products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],summary:{active:1,empty:0,below_minimum:0,reorder:0,expired:0,expiring:0,estimated_value:'12.50',unknown_value_articles:0,no_consumption:0},articles:[{id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',active:true,stock:'5',consumption:'0.25',previous_consumption:'0',daily_average:'0.008333',forecast:null}],series:m.product_id?[{date:'2026-12-04',consumption:'0.25',stock:'5'}]:[],costs:{known_total:'12.50',previous_known_total:'0',unknown_positions:0,suppliers:[{name:'Amazon',value:'12.50'}],products:[{name:'Filter A',value:'12.50',unknown:0}],series:[{date:'2026-12-04',value:'12.50'}]}};}if(m.type.includes('/identifiers/')){window.identifierRows??=[];const op=m.type.split('/').pop();if(op==='list')return window.identifierRows;if(op==='save'){let row={...m.data,id:window.identifierRows.length+1};if(!row.code)row.code='qr-test-location';window.identifierRows.push(row);return row;}if(op==='delete'){window.identifierRows=window.identifierRows.filter(x=>x.id!==m.data.id);return {ok:true};}if(op==='last_tag')return {code:'nfc-test',time:new Date().toISOString()};if(op==='qr')return [[false,false,false],[false,true,false],[false,false,false]];if(op==='lookup'){if(m.data.code==='4006381333931')return {product_id:1,location_id:null};if(m.data.code==='qr-test-location')return {product_id:null,location_id:2};if(m.data.code==='nfc-test')return {product_id:1,location_id:null};throw Error('Kennung nicht gefunden');}}if(m.type.endsWith('/rules/list'))return window.savedRules||[];if(m.type.endsWith('/rules/save')){window.lastRule=m.data;window.savedRules=[{...m.data,id:'r1',location_id:m.data.location_id||1}];return {id:'r1'};}if(m.type.endsWith('/rules/disable')){window.savedRules[0].enabled=false;return {id:'r1'};}if(m.type.endsWith('/rules/delete')){window.savedRules=[];return {id:'r1'};}if(m.type.endsWith('/orders/list'))return window.savedOrders||[];if(m.type.endsWith('/orders/create')){window.lastOrder=m.data;window.savedOrders=[{id:1,supplier_name:'Amazon',status:m.data.status,external_ref:m.data.external_ref,created_at:'2026-12-03',items:[{id:1,product_name:'Filter A',article_number:'ART-1',quantity:'3',received_quantity:'0',unit:'pcs',location_id:m.data.items[0].location_id}]}];return {id:1};}if(m.type.endsWith('/orders/receive')){window.lastReceipt=m.data;window.savedOrders[0].items[0].received_quantity=m.data.amount;window.savedOrders[0].status='partially_received';return {ok:true};}if(m.type.endsWith('/orders/status')){window.savedOrders[0].status=m.data.status;return {ok:true};}if(m.type.endsWith(\'/replenishment/list\'))return [{product_id:1,name:'Filter A',article_number:'ART-1',unit:'pcs',stock:'0',pending:'0',need:window.planNeed||'4',blocked:false,scopes:[{location_id:null,stock:'0',min_stock:'2',target_stock:'4',need:window.planNeed||'4'}],options:[{id:10,supplier_id:20,sku:'B09DSY4Z2T',pack_size:'3',price:'14.44',packs:2,quantity:'6',total_price:'28.88'}]}];if(m.type.endsWith(\'/articles/list\'))return {products,categories,locations:[{id:1,name:'Keller',parent_id:null},{id:2,name:'Küche',parent_id:null}],ha_areas:[]};if(m.type.endsWith(\'/categories/save\')){if(m.data.id){Object.assign(categories.find(x=>x.id===m.data.id),m.data);return {id:m.data.id};}categories.push({...m.data,id:3,article_count:0});return {id:3};}if(m.type.endsWith(\'/categories/delete\')){categories.splice(categories.findIndex(x=>x.id===m.category_id),1);return {id:m.category_id};}if(m.type.endsWith(\'/stock/list\'))return [{...products[0],qty:'5'}];if(m.type.endsWith(\'/stock/details\'))return {lots:[{id:1,product_id:1,location_id:1,quantity:'5',expires_on:'2027-01-01',batch_number:'A'}],policies:[],history:[{id:1,product_id:1,product_name:'Filter A',location_id:1,quantity_delta:'-0.250',operation:'consume',actor_id:'testuser',created_at:'2026-12-04T18:08:54',note:''}],actor_names:{testuser:'Testbenutzer'}};if(m.type.endsWith(\'/stock/advanced\')){window.lastBooking=m.data;return {ok:true};}if(m.type.endsWith(\'/amazon/list\'))return [{id:10,product_id:1,supplier_id:20,name:products[0].name,article_number:products[0].article_number,unit: \'pcs\',sku:\'B09DSY4Z2T\',pack_size:3,price:14.44,active:true,shop:\'amazon\'}];return [];}};\ndocument.body.append(panel);\n</script>'''
+    page.set_content(html.replace('/panel-v0114stats.js',panel_url))
     page.locator('[data-page="categories"]').first.click()
     page.get_by_text('Haushalt / Filter',exact=True).wait_for()
     page.locator('#category-add').click()
@@ -115,9 +130,9 @@ with sync_playwright() as p:
     page.locator('[data-rule-delete="r1"]').click()
     page.get_by_text('Keine Regeln eingerichtet.',exact=True).wait_for()
     assert page.locator('header b').inner_text()=='HOME INVENTORY'
-    assert page.locator('header small').inner_text()=='by DODENA · v0.1.13'
+    assert page.locator('header small').inner_text()=='by DODENA · v0.1.14'
     page.locator('[data-page="settings"]').first.click()
-    assert page.get_by_text('0.1.13',exact=True).is_visible()
+    assert page.get_by_text('0.1.14',exact=True).is_visible()
     # New identification flow. Scanner Enter identifies only; booking requires its own confirmation.
     page.locator('[data-page="scan"]').first.click()
     page.get_by_text('Barcode / QR / NFC',exact=True).wait_for()
@@ -135,7 +150,7 @@ with sync_playwright() as p:
     # Capture an NFC scan from the HA tag event API. It is not a stock transaction.
     page.locator('#scan-add').click()
     page.locator('#scan-tag').click()
-    page.wait_for_function("document.querySelector('dodena-inventory-panel-v0113scan').shadowRoot.querySelector('dialog input[name=code]').value==='nfc-test'")
+    page.wait_for_function("document.querySelector('dodena-inventory-panel-v0114stats').shadowRoot.querySelector('dialog input[name=code]').value==='nfc-test'")
     assert page.locator('dialog select[name=kind]').input_value() == 'nfc'
     assert not page.locator('dialog select[name=location_id]').is_disabled()
     page.locator('dialog select[name=product_id]').select_option('1')
@@ -152,7 +167,7 @@ with sync_playwright() as p:
     lookup.locator('select[name=kind]').select_option('qr')
     lookup.locator('input[name=code]').fill('qr-test-location')
     lookup.locator('button[type=submit]').click()
-    page.wait_for_function("document.querySelector('dodena-inventory-panel-v0113scan').shadowRoot.querySelector('#scan-booking-form select[name=location_id]').value==='2'")
+    page.wait_for_function("document.querySelector('dodena-inventory-panel-v0114stats').shadowRoot.querySelector('#scan-booking-form select[name=location_id]').value==='2'")
     assert booking.locator('select[name=product_id]').input_value()=='1'
     assert page.evaluate('(window.scanCalls||[]).length')==0
     # An unrecognized code must clear stale selections, not book the old item.
@@ -180,6 +195,30 @@ with sync_playwright() as p:
     page.locator('[data-scan-delete="3"]').click()
     page.get_by_text('NFC · nfc-test',exact=True).wait_for(state='detached')
     assert page.evaluate('window.scanCalls.length')==1
+    # Global values remain visible even without a local policy.
+    page.locator('[data-page="stock"]').first.click()
+    page.get_by_text('Filter A',exact=False).first.wait_for()
+    if page.locator('[data-stock-expand="1"]').get_attribute('aria-expanded') != 'true':
+        page.locator('[data-stock-expand="1"]').click()
+    page.get_by_text('Artikelvorgabe: Min. 2,25 / Soll 10,5',exact=False).wait_for()
+    page.get_by_text('04.12.2026 18:08:54',exact=True).wait_for()
+    page.get_by_text('Testbenutzer',exact=True).wait_for()
+    page.get_by_text('-0,25',exact=True).wait_for()
+    page.locator('[data-stock-action="policy"]').first.click()
+    assert page.locator('dialog input[name=min_stock]').input_value() == '2.250'
+    assert page.locator('dialog input[name=target_stock]').input_value() == '10.500'
+    page.get_by_text('Keine lokale Vorgabe.',exact=False).wait_for()
+    page.locator('#cancel-stock').click()
+    page.locator('[data-page="stats"]').first.click()
+    page.get_by_text('Verbrauch & Reichweite',exact=True).wait_for()
+    page.locator('#stats-preset').select_option('month')
+    assert page.locator('#stats-filter input[name=start]').input_value() == '2026-12-01'
+    page.locator('#stats-filter select[name=product_id]').select_option('1')
+    page.locator('#stats-filter button[type=submit]').click()
+    page.get_by_text('Bestandsverlauf (rekonstruiert)',exact=True).wait_for()
+    assert page.evaluate('window.lastStats.product_id') == 1
+    assert page.evaluate('window.lastStats.start') == '2026-12-01'
+    assert page.get_by_role('img',name='Tagesverbrauch').is_visible()
     assert not errors,errors
     browser.close()
 print('Chromium category CRUD, article and shopping filters, replenishment (including stale plan and duplicate protection), stock transfer, order capture, partial receipt, cancellation, graphical rules CRUD, scanner assignment and confirmation, and version smoke passed')
