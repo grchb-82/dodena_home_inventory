@@ -2,6 +2,7 @@
 import re
 from decimal import Decimal, InvalidOperation
 from sqlalchemy import text
+from .quantities import decimal_input
 
 EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\Z", re.ASCII)
 
@@ -48,7 +49,7 @@ def save_email_offer(engine,data):
     if any(type(v) is not int or v<1 for v in (product,sid)) or (oid is not None and (type(oid) is not int or oid<1)): raise ValueError('Ungültige Zuordnung.')
     if not isinstance(sku,str) or len(sku)>255 or any(ord(c)<32 for c in sku): raise ValueError('Ungültige Händlerartikelnummer.')
     try:
-        pack=Decimal(str(data.get('pack_size'))); price=Decimal(str(data['price'])) if data.get('price') not in ('',None) else None
+        pack=decimal_input(data.get('pack_size'), maximum='999999999.999', zero=False); price=decimal_input(data['price'], places=2, maximum='999999999.99') if data.get('price') not in ('',None) else None
     except (InvalidOperation,ValueError): raise ValueError('Ungültige Menge oder Preis.') from None
     if not pack.is_finite() or not 0<pack<=Decimal('999999999.999') or pack!=pack.quantize(Decimal('.001')): raise ValueError('Ungültige Packungsgröße.')
     if price is not None and (not price.is_finite() or not 0<=price<=Decimal('999999999.99') or price!=price.quantize(Decimal('.01'))): raise ValueError('Ungültiger Packungspreis.')

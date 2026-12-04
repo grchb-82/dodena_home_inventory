@@ -30,7 +30,7 @@ async def articles_list(hass, connection, msg):
                 floor=floor_registry.async_get(hass).async_get_floor(loc["ha_floor_id"]) if loc["ha_floor_id"] else None
                 if floor: loc["name"]=floor.name
     except Exception:
-        _LOGGER.exception('Article list failed')
+        _LOGGER.error('Article list failed')
         connection.send_error(msg['id'],'inventory_error','Artikeldaten nicht verfügbar.')
     else: connection.send_result(msg['id'],result)
 
@@ -43,7 +43,7 @@ async def articles_save(hass, connection, msg):
         result=await hass.async_add_executor_job(save_article,c.engine,msg['data'],msg.get('product_id'))
     except ValueError as exc: connection.send_error(msg['id'],'invalid_article',str(exc))
     except Exception:
-        _LOGGER.exception('Article save failed')
+        _LOGGER.error('Article save failed')
         connection.send_error(msg['id'],'inventory_error','Artikel konnte nicht gespeichert werden.')
     else:
         connection.send_result(msg['id'],result)
@@ -57,7 +57,7 @@ async def amazon_list(hass, connection, msg):
         result=await hass.async_add_executor_job(list_offers,coordinator(hass).engine)
         connection.send_result(msg['id'],result)
     except Exception:
-        _LOGGER.exception('Amazon offers list failed')
+        _LOGGER.error('Amazon offers list failed')
         connection.send_error(msg['id'],'inventory_error','Amazon-Angebote nicht verfügbar.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/amazon/save',vol.Required('data'):dict})
@@ -70,7 +70,7 @@ async def amazon_save(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_offer',str(exc))
     except Exception:
-        _LOGGER.exception('Amazon offer save failed')
+        _LOGGER.error('Amazon offer save failed')
         connection.send_error(msg['id'],'inventory_error','Angebot konnte nicht gespeichert werden.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/kaufland/list'})
@@ -81,7 +81,7 @@ async def kaufland_list(hass, connection, msg):
         result=await hass.async_add_executor_job(list_offers,coordinator(hass).engine,"kaufland")
         connection.send_result(msg['id'],result)
     except Exception:
-        _LOGGER.exception('Kaufland offers list failed')
+        _LOGGER.error('Kaufland offers list failed')
         connection.send_error(msg['id'],'inventory_error','Kaufland-Angebote nicht verfügbar.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/kaufland/save',vol.Required('data'):dict})
@@ -94,7 +94,7 @@ async def kaufland_save(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_offer',str(exc))
     except Exception:
-        _LOGGER.exception('Kaufland offer save failed')
+        _LOGGER.error('Kaufland offer save failed')
         connection.send_error(msg['id'],'inventory_error','Angebot konnte nicht gespeichert werden.')
 
 def register(hass):
@@ -114,6 +114,8 @@ def register(hass):
         for command in COMMANDS: websocket_api.async_register_command(hass,command)
         from .rule_websocket import COMMANDS as RULE_COMMANDS
         for command in RULE_COMMANDS: websocket_api.async_register_command(hass,command)
+        from .identifier_websocket import COMMANDS as IDENTIFIER_COMMANDS
+        for command in IDENTIFIER_COMMANDS: websocket_api.async_register_command(hass,command)
         hass.data[key]=True
 
 from .stock import list_stock, book_stock
@@ -125,7 +127,7 @@ async def stock_list(hass, connection, msg):
     try:
         connection.send_result(msg['id'],await hass.async_add_executor_job(list_stock,coordinator(hass).engine))
     except Exception:
-        _LOGGER.exception('Stock list failed')
+        _LOGGER.error('Stock list failed')
         connection.send_error(msg['id'],'inventory_error','Bestand nicht verfügbar.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/stock/book',vol.Required('product_id'):vol.All(int,vol.Range(min=1)),vol.Required('amount'):str,vol.Required('event_key'):vol.Match(r'^[a-f0-9]{32}$')})
@@ -138,7 +140,7 @@ async def stock_book(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_stock',str(exc))
     except Exception:
-        _LOGGER.exception('Stock booking failed')
+        _LOGGER.error('Stock booking failed')
         connection.send_error(msg['id'],'inventory_error','Buchungsstatus unklar. Bestand vor erneutem Buchen aktualisieren.')
     else:
         connection.send_result(msg['id'],result)
@@ -156,7 +158,7 @@ async def email_suppliers_list(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_email_shop',str(exc))
     except Exception:
-        _LOGGER.exception('Email shop operation failed')
+        _LOGGER.error('Email shop operation failed')
         connection.send_error(msg['id'],'inventory_error','E-Mail-Händler: Datenbankoperation fehlgeschlagen.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/email/suppliers/save',vol.Required('data'):dict})
@@ -169,7 +171,7 @@ async def email_suppliers_save(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_email_shop',str(exc))
     except Exception:
-        _LOGGER.exception('Email shop operation failed')
+        _LOGGER.error('Email shop operation failed')
         connection.send_error(msg['id'],'inventory_error','E-Mail-Händler: Datenbankoperation fehlgeschlagen.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/email/offers/list'})
@@ -182,7 +184,7 @@ async def email_offers_list(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_email_shop',str(exc))
     except Exception:
-        _LOGGER.exception('Email shop operation failed')
+        _LOGGER.error('Email shop operation failed')
         connection.send_error(msg['id'],'inventory_error','E-Mail-Händler: Datenbankoperation fehlgeschlagen.')
 
 @websocket_api.websocket_command({vol.Required('type'): DOMAIN+'/email/offers/save',vol.Required('data'):dict})
@@ -195,7 +197,7 @@ async def email_offers_save(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_email_shop',str(exc))
     except Exception:
-        _LOGGER.exception('Email shop operation failed')
+        _LOGGER.error('Email shop operation failed')
         connection.send_error(msg['id'],'inventory_error','E-Mail-Händler: Datenbankoperation fehlgeschlagen.')
 
 
@@ -220,7 +222,7 @@ async def locations_save(hass, connection, msg):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_location',str(exc))
     except Exception:
-        _LOGGER.exception('Location save failed')
+        _LOGGER.error('Location save failed')
         connection.send_error(msg['id'],'inventory_error','Lagerort konnte nicht gespeichert werden.')
     else:
         connection.send_result(msg['id'],result)
@@ -234,7 +236,7 @@ async def category_operation(hass, connection, msg, operation, value):
     except ValueError as exc:
         connection.send_error(msg['id'], 'invalid_category', str(exc))
     except Exception:
-        _LOGGER.exception('Category operation failed')
+        _LOGGER.error('Category operation failed')
         connection.send_error(msg['id'], 'inventory_error', 'Kategorie konnte nicht verarbeitet werden.')
     else:
         connection.send_result(msg['id'], result)
@@ -260,7 +262,7 @@ async def advanced_operation(hass, connection, msg, fn, *args):
     except ValueError as exc:
         connection.send_error(msg['id'],'invalid_stock',str(exc))
     except Exception:
-        _LOGGER.exception('Advanced stock operation failed')
+        _LOGGER.error('Advanced stock operation failed')
         connection.send_error(msg['id'],'inventory_error','Bestandsoperation fehlgeschlagen; Bestand aktualisieren.')
     else:
         connection.send_result(msg['id'],result)
@@ -294,5 +296,5 @@ async def replenishment_list(hass, connection, msg):
         result = await hass.async_add_executor_job(list_replenishment, coordinator(hass).engine)
         connection.send_result(msg['id'], result)
     except Exception:
-        _LOGGER.exception('Replenishment plan failed')
+        _LOGGER.error('Replenishment plan failed')
         connection.send_error(msg['id'], 'inventory_error', 'Nachbestellbedarf nicht verfügbar.')

@@ -52,7 +52,7 @@ def plan(products, locations, lots, policies, incoming, offers):
         options=[]
         for o in sources[pid]:
             pack=d(o['pack_size'])
-            if pack<=0 or (p['unit'] in ('pcs','Stück','Stk.') and pack != pack.to_integral_value()): continue
+            if pack <= 0: continue
             packs=int((total/pack).to_integral_value(rounding=ROUND_CEILING))
             # Existing checkout accepts at most 99 packs per offer.
             if packs>99: continue

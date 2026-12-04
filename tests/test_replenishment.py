@@ -61,9 +61,9 @@ class PlanTest(unittest.TestCase):
         self.product['target_stock']='1000'
         self.assertEqual(self.plan(offers=[dict(id=5,product_id=1,pack_size='1',price='1')])[0]['options'],[])
 
-    def test_fractional_piece_pack_rejected(self):
+    def test_fractional_piece_pack_allowed(self):
         x=self.plan(offers=[dict(id=4,product_id=1,pack_size='0.5',price='1')])[0]
-        self.assertEqual(x['options'],[])
+        self.assertEqual(x["options"][0]["packs"], 20)
 
     def test_cycle(self):
         self.locations[0]['parent_id']=2

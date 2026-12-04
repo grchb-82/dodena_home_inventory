@@ -11,6 +11,8 @@ from .categories import migrate_categories
 from .stock_advanced import migrate_stock
 from .replenishment import read_plan
 from .orders import migrate_orders
+from .database_guard import DatabaseSafetyError, verify_database, verify_structure
+from .identifiers import migrate_identifiers
 
 SCHEMA = [
 """CREATE TABLE IF NOT EXISTS schema_version (id INT PRIMARY KEY, version INT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
@@ -25,18 +27,18 @@ SCHEMA = [
 ]
 
 def make_engine(data):
-    if data['database'] != DEFAULT_DATABASE:
-        raise ValueError('Only the dedicated inventory database is permitted')
+    if data['database'] != DEFAULT_DATABASE or data['username'].lower() in ('root', 'service', ''):
+        raise DatabaseSafetyError('Nur die eigene Inventory-Datenbank mit separatem Benutzer ist zulässig.')
     driver = 'mysqldb' if find_spec('MySQLdb') else 'pymysql' if find_spec('pymysql') else None
     if driver is None:
         raise ImportError('No existing MariaDB driver found')
-    return create_engine(URL.create('mysql+' + driver, username=data['username'], password=data['password'], host=data['host'], port=data['port'], database=data['database'], query={'charset':'utf8mb4'}), pool_pre_ping=True, pool_size=2, max_overflow=0, connect_args={'connect_timeout': 5, 'read_timeout': 10, 'write_timeout': 10})
+    return create_engine(URL.create('mysql+' + driver, username=data['username'], password=data['password'], host=data['host'], port=data['port'], database=data['database'], query={'charset':'utf8mb4'}), hide_parameters=True, pool_timeout=10, pool_pre_ping=True, pool_size=2, max_overflow=0, connect_args={'connect_timeout': 5, 'read_timeout': 10, 'write_timeout': 10})
 
 def probe(data):
     engine = make_engine(data)
     try:
         with engine.connect() as conn:
-            conn.execute(text('SELECT 1'))
+            verify_database(conn)
     finally:
         engine.dispose()
 
@@ -44,9 +46,10 @@ def initialize(data):
     engine = make_engine(data)
     try:
         with engine.begin() as conn:
+            verify_database(conn)
             conn.execute(text(SCHEMA[0]))
             version = conn.execute(text('SELECT version FROM schema_version WHERE id=1')).scalar_one_or_none()
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
                 raise ValueError('Unsupported database schema version')
             for ddl in SCHEMA[1:]:
                 conn.execute(text(ddl))
@@ -56,30 +59,34 @@ def initialize(data):
             if version in (None, 1, 2):
                 migrate_amazon(conn)
                 conn.execute(text("UPDATE schema_version SET version=3 WHERE id=1"))
-            if version not in (4, 5, 6, 7, 8, 9, 10, 11):
+            if version not in (4, 5, 6, 7, 8, 9, 10, 11, 12):
                 migrate_kaufland(conn)
                 conn.execute(text("UPDATE schema_version SET version=4 WHERE id=1"))
-            if version not in (5, 6, 7, 8, 9, 10, 11):
+            if version not in (5, 6, 7, 8, 9, 10, 11, 12):
                 migrate_email(conn)
                 conn.execute(text("UPDATE schema_version SET version=5 WHERE id=1"))
-            if version not in (6, 7, 8, 9, 10, 11):
+            if version not in (6, 7, 8, 9, 10, 11, 12):
                 migrate_delivery(conn)
                 conn.execute(text("UPDATE schema_version SET version=6 WHERE id=1"))
-            if version not in (7, 8, 9, 10, 11):
+            if version not in (7, 8, 9, 10, 11, 12):
                 migrate_pickup(conn)
                 conn.execute(text("UPDATE schema_version SET version=7 WHERE id=1"))
-            if version not in (8, 9, 10, 11):
+            if version not in (8, 9, 10, 11, 12):
                 migrate_locations(conn)
                 conn.execute(text("UPDATE schema_version SET version=8 WHERE id=1"))
-            if version not in (9, 10, 11):
+            if version not in (9, 10, 11, 12):
                 migrate_categories(conn)
                 conn.execute(text("UPDATE schema_version SET version=9 WHERE id=1"))
-            if version not in (10, 11):
+            if version not in (10, 11, 12):
                 migrate_stock(conn)
                 conn.execute(text("UPDATE schema_version SET version=10 WHERE id=1"))
-            if version != 11:
+            if version not in (11, 12):
                 migrate_orders(conn)
                 conn.execute(text("UPDATE schema_version SET version=11 WHERE id=1"))
+            if version != 12:
+                migrate_identifiers(conn)
+                conn.execute(text("UPDATE schema_version SET version=12 WHERE id=1"))
+            verify_structure(conn)
         return engine
     except Exception:
         engine.dispose()

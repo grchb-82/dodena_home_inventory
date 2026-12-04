@@ -3,6 +3,8 @@ from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 from .location_v8 import list_locations
 from sqlalchemy import text
+from .quantities import decimal_input
+from .identifiers import normalize_code, ensure_barcode_available
 from .categories import list_categories, lock_categories
 
 COLUMNS = {
@@ -58,9 +60,7 @@ def save_article(engine, data, product_id=None):
         if not isinstance(v,bool): raise ValueError('Ungültiger Schalter')
         values[k]=v
     for k in ('min_stock','target_stock'):
-        try: v=Decimal(str(data.get(k,0)))
-        except (InvalidOperation,ValueError): raise ValueError('Ungültige Menge') from None
-        if not v.is_finite() or v<0 or v>Decimal('999999999.999') or v!=v.quantize(Decimal('.001')): raise ValueError('Menge: maximal drei Nachkommastellen, nicht negativ.')
+        v = decimal_input(data.get(k, 0), maximum='999999999.999')
         values[k]=v
     if values['target_stock']<values['min_stock']: raise ValueError('Sollbestand muss mindestens dem Mindestbestand entsprechen.')
     for k in ('category_id','default_location_id'):
@@ -69,6 +69,18 @@ def save_article(engine, data, product_id=None):
         values[k]=v
     with engine.begin() as conn:
         lock_categories(conn)
+        if values['barcode']:
+            try:
+                code = normalize_code('barcode', values['barcode'])
+            except ValueError:
+                # Preserve the legacy free-text barcode field; only valid EAN/UPC
+                # values are resolvable by the scanner.
+                code = None
+            if code is not None:
+                current = conn.execute(text('SELECT barcode FROM products WHERE id=:id'),
+                                       {'id': product_id}).scalar_one_or_none() if product_id else None
+                if current != values['barcode']:
+                    ensure_barcode_available(conn, code, product_id)
         for k,table in [('category_id','categories'),('default_location_id','locations')]:
             if values[k] is not None and not conn.execute(text(f'SELECT id FROM {table} WHERE id=:id'),{'id':values[k]}).scalar_one_or_none(): raise ValueError('Zuordnung nicht vorhanden')
         if product_id is None:

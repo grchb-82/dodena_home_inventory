@@ -39,8 +39,8 @@ def register(hass):
                 if name=='get_stock': return result
             except ValueError as exc: raise ServiceValidationError(str(exc)) from exc
             except Exception as exc:
-                _LOGGER.exception('Inventory action failed')
-                raise HomeAssistantError('Datenbankoperation fehlgeschlagen; Bestand vor erneutem Buchen prüfen.') from exc
+                _LOGGER.error('Inventory action failed')
+                raise HomeAssistantError('Datenbankoperation fehlgeschlagen; Bestand vor erneutem Buchen prüfen.') from None
             await c.async_request_refresh()
         return run
     for name in (*OPERATIONS,'get_stock'):

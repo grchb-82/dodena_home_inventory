@@ -125,7 +125,7 @@ class RuleTest(unittest.IsolatedAsyncioTestCase):
         await other.delete(rid);self.assertEqual(other.list(),[])
 
     async def test_bad_rule_validation(self):
-        for changes in [dict(quantity='1.5'),dict(quantity='0'),dict(location_id=0),dict(location_id=99),dict(article_number='ART-3'),dict(entity_id='invalid'),dict(entity_id='sensor.own'),dict(entity_id='sensor.missing'),dict(to_state='unknown'),dict(from_state='on'),dict(operation='get_stock'),dict(enabled='false'),dict(operation='transfer',destination_id=1),dict(operation='restock',article_number='ART-2')]:
+        for changes in [dict(quantity='1.0001'),dict(quantity='0'),dict(location_id=0),dict(location_id=99),dict(article_number='ART-3'),dict(entity_id='invalid'),dict(entity_id='sensor.own'),dict(entity_id='sensor.missing'),dict(to_state='unknown'),dict(from_state='on'),dict(operation='get_stock'),dict(enabled='false'),dict(operation='transfer',destination_id=1),dict(operation='restock',article_number='ART-2')]:
             with self.subTest(changes=changes), self.assertRaises(ValueError): await self.m.save(self.data(**changes))
         self.assertEqual(self.m.list(),[])
         await self.m.save(self.data())

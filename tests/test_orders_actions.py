@@ -44,7 +44,7 @@ class OrderActionTest(unittest.TestCase):
     with self.assertRaises(ValueError):orders.receive(self.e,self.receive(),'user')
  def test_invalid_receipt_atomic(self):
     orders.create_order(self.e,self.order());
-    for kw in [dict(amount='7'),dict(amount='1.5'),dict(location_id=2),dict(batch_number=''),dict(expires_on='')]:
+    for kw in [dict(amount='7'),dict(amount='1.0001'),dict(location_id=2),dict(batch_number=''),dict(expires_on='')]:
       with self.assertRaises(ValueError):orders.receive(self.e,self.receive(**kw),'user')
     self.assertEqual(self.total(),0);self.assertEqual(orders.list_orders(self.e)[0]['items'][0]['received_quantity'],0)
  def test_draft_cancel_and_ref(self):
@@ -99,3 +99,19 @@ class OrderActionTest(unittest.TestCase):
     orders.change_status(self.e,dict(order_id=1,status='ordered',external_ref='REF-123',note='confirmed'))
     self.assertEqual(orders.list_orders(self.e)[0]['external_ref'],'REF-123')
     with self.assertRaises(ValueError):orders.create_order(self.e,self.order(external_ref='REF-123'))
+
+ def test_fractional_native_actions_and_receipt(self):
+    article = 'ART-000002'
+    actions.run_action(self.e, 'restock', dict(article_number=article, quantity='2,5'), 'automation')
+    actions.run_action(self.e, 'consume', dict(article_number=article, quantity='0.25'), 'automation')
+    actions.run_action(self.e, 'transfer', dict(article_number=article, quantity='0,5', destination_id=2), 'automation')
+    actions.run_action(self.e, 'dispose', dict(article_number=article, quantity='0.125', location_id=2), 'automation')
+    self.assertEqual(self.total(), 1.75)
+    self.assertEqual(self.total(2), 0.375)
+    actions.run_action(self.e, 'set_stock', dict(article_number=article, quantity='1,125', expected='1.75'), 'automation')
+    self.assertEqual(self.total(), 1.125)
+    self.assertEqual(float(actions.run_action(self.e, 'get_stock', dict(article_number=article), 'automation')['quantity']), 1.5)
+    orders.create_order(self.e, self.order())
+    orders.receive(self.e, self.receive(amount='0,25'), 'user')
+    self.assertEqual(orders.list_orders(self.e)[0]['items'][0]['received_quantity'], 0.25)
+    self.assertEqual(self.total(), 1.375)

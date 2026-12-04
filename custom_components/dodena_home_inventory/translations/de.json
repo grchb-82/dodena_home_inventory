@@ -10,14 +10,24 @@
           "username": "Benutzername",
           "password": "Passwort"
         }
+      },
+      "reconfigure": {
+        "title": "MariaDB-Zugangsdaten ändern",
+        "description": "Datenbank und Integrationseintrag bleiben erhalten. Nur einen eigenen, auf Inventory beschränkten Benutzer verwenden.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
       }
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "missing_driver": "Kein vorhandener MariaDB-Treiber gefunden"
+      "missing_driver": "Kein vorhandener MariaDB-Treiber gefunden",
+      "unsafe_database": "Unsichere Datenbankrechte oder unbekannte Tabellenstruktur. Eigenen Inventory-Benutzer und Sicherung prüfen."
     },
     "abort": {
-      "already_configured": "Bereits eingerichtet"
+      "already_configured": "Bereits eingerichtet",
+      "reconfigure_successful": "Zugangsdaten aktualisiert."
     }
   },
   "entity": {

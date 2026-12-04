@@ -1,9 +1,12 @@
-import importlib.util
+import importlib, sys, types
 from pathlib import Path
 import unittest
 from sqlalchemy import create_engine,text
-spec=importlib.util.spec_from_file_location('stock_advanced',Path(__file__).resolve().parents[1]/'custom_components/dodena_home_inventory/stock_advanced.py')
-m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+root = Path(__file__).resolve().parents[1] / 'custom_components/dodena_home_inventory'
+package = types.ModuleType('inventory_stock_test')
+package.__path__ = [str(root)]
+sys.modules[package.__name__] = package
+m = importlib.import_module(package.__name__ + '.stock_advanced')
 class StockTest(unittest.TestCase):
  def setUp(self):
     self.e=create_engine('sqlite://');self.addCleanup(self.e.dispose);self.i=0
@@ -29,7 +32,7 @@ class StockTest(unittest.TestCase):
     with self.assertRaises(ValueError):self.book('count',inventory_id=1,expected='5',amount='2')
     self.book('count',inventory_id=1,expected='4',amount='2');self.assertEqual(self.lots()[0][1],2)
  def test_invalid_receipt(self):
-    for args in [dict(amount='1.5',expires_on='2027-01-01',batch_number='X'),dict(amount='1',expires_on='',batch_number='X'),dict(amount='1',expires_on='2027-01-01',batch_number='')]:
+    for args in [dict(amount='1.0001',expires_on='2027-01-01',batch_number='X'),dict(amount='1',expires_on='',batch_number='X'),dict(amount='1',expires_on='2027-01-01',batch_number='')]:
       with self.assertRaises(ValueError):self.book('receipt',location_id=1,**args)
     self.assertEqual(self.lots(),[])
  def test_policy_rollback(self):

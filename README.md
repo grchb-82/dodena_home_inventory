@@ -2,7 +2,7 @@
 
 ![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.12**, Schema 11.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.13**, Schema 12.
 
 ## Funktionen
 
@@ -11,7 +11,9 @@ Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.12**, Sc
 - Amazon-Warenkorblink, Kaufland über separaten Firefox-Connector (0.2.0), E-Mail-Händler mit Abhol- und Lieferoptionen
 - Bestellverwaltung mit Teillieferungen und native HA-Aktionen für Bestandsbuchungen
 - Grafische Bestandsregeln mit HA-Zustandswechseln
-- Scanner und Statistiken folgen.
+- Barcode-, QR- und NFC-Kennungen mit bestätigten Bestandsbuchungen
+- Dezimalmengen für sämtliche Einheiten und Datenbankschutz vor Initialisierung/Migration
+- Statistiken folgen.
 
 ## Installation
 
@@ -22,7 +24,7 @@ Voraussetzungen: Home Assistant ab 2026.11 (vorgesehene Mindestversion, nicht au
 3. Home Assistant neu starten; unter Geräte & Dienste DODENA Home Inventory hinzufügen. Host (typisch `core-mariadb`), Port 3306, Benutzer und Passwort eingeben.
 4. Home Inventory in der Seitenleiste öffnen (Administrator).
 
-Beim Upgrade auf v0.1.11 wird Schema 11 automatisch ergänzt; bestehende Daten bleiben erhalten. Auch ältere unterstützte Schemaversionen werden migriert. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
+Beim Upgrade auf v0.1.13 wird Schema 12 automatisch ergänzt; bestehende Daten bleiben erhalten. Auch ältere unterstützte Schemaversionen werden migriert. MariaDB-DDL kann implizit committen; Backup vor dem Upgrade erforderlich. Kein Downgrade auf ältere Versionen nach Migration ohne Backup-Restore. Die historische Versionsfolge ist nicht monoton (0.1.66 > 0.1.8); falls Marketplace kein Update anbietet, manuell installieren.
 
 ## Kategorien
 
@@ -33,7 +35,7 @@ Kategorien anlegen, bearbeiten, verschieben und unbenutzte Blattkategorien lösc
 - Artikel aufklappen, Bestandspositionen je Lagerort, Charge und MHD anzeigen. Kategorie- und Lagerortfilter berücksichtigen Unterbereiche; der Artikelgesamtbestand bleibt lagerortübergreifend.
 - Wareneingang an gewählten Lagerort; Verbrauch, Entsorgung, Umbuchung, Inventur und Korrektur je Bestandsposition. Bei MHD-/Chargenartikeln werden die aktivierten Pflichtfelder beim Zugang geprüft. Bei bestehenden Altbeständen ohne MHD/Charge werden keine Daten erfunden.
 - FEFO: Bestandspositionen nach frühestem MHD sortiert, früheste verfügbare datierte Position im gefilterten Bereich markiert. Verbrauch bleibt manuell auswählbar.
-- Umbuchungen und Stornos als gemeinsame Transaktion, Schutz vor negativen Beständen, Mengen in DECIMAL(14,3); Stück ganzzahlig. Inventur vergleicht den erwarteten mit dem aktuellen Bestand.
+- Umbuchungen und Stornos als gemeinsame Transaktion, Schutz vor negativen Beständen, Mengen in DECIMAL(14,3), auch Bruchteile bei Stückartikeln. Inventur vergleicht den erwarteten mit dem aktuellen Bestand.
 - Letzte 200 Bewegungen mit Benutzer-ID, Bemerkung und Gegenbuchung für neue Buchungen. Alte Bewegungen bleiben erhalten, haben aber keine neuen Auditfelder und können nicht automatisch storniert werden.
 - Optionale Mindest-/Sollvorgaben pro Lagerbereich speichern. Die Nachbestellplanung berücksichtigt diese Vorgaben (siehe unten).
 - Inventur derzeit als Einzelbuchung je Bestandsposition; keine persistenten Sammelinventuren oder Inventurabschlüsse. Native Verbrauchs- und Umbuchungsaktionen verteilen per FEFO innerhalb des gewählten Lagerorts. Vollständige Bewegungsfilter und Paginierung folgen.
@@ -58,7 +60,7 @@ Status: Entwurf, bestellt, versendet, teilweise geliefert, geliefert, storniert.
 
 ## Native HA-Aktionen (v0.1.11)
 
-In der HA-Automation eine Aktion aus `dodena_home_inventory` auswählen oder YAML verwenden. Artikelnummern und Lagerort-IDs stehen unter Home Inventory → Automatisierung. Die Felder im HA-Editor sind Texteingaben; ein grafischer DODENA-Regel-Editor folgt. Die Aktionen verwenden das vorhandene Bestandsjournal und sind für Administratoren bzw. zulässige HA-Systemkontexte registriert.
+In der HA-Automation eine Aktion aus `dodena_home_inventory` auswählen oder YAML verwenden. Artikelnummern und Lagerort-IDs stehen unter Home Inventory → Automatisierung. Die Felder im HA-Editor sind Texteingaben; der grafische DODENA-Regel-Editor ist separat verfügbar. Die Aktionen verwenden das vorhandene Bestandsjournal und sind für Administratoren bzw. zulässige HA-Systemkontexte registriert.
 
 ```yaml
 action: dodena_home_inventory.consume
@@ -76,7 +78,7 @@ data:
 | `dispose` | `quantity`, optional `inventory_id` |
 | `get_stock` | keine Mengenangabe, Antwortvariable erforderlich |
 
-Alle Aktionen benötigen `article_number`, optional `location_id`. Ohne Lagerort wird bei Schreibaktionen der Standardlagerort verwendet; fehlt dieser, muss die ID angegeben werden. Ein Lagerort bezeichnet genau einen Ort, nicht seine Unterbereiche. Bei `get_stock` ohne Ort werden alle Orte summiert. Verbrauch, Entsorgung und Umbuchung nutzen FEFO über die Bestandspositionen am Quellort; eine explizite Bestandspositions-ID beschränkt die Buchung. `set_stock` verlangt bei mehreren positiven Bestandspositionen eine eindeutige Positions-ID und unterstützt den optionalen Vergleichswert `expected`. Mengen in Basiseinheiten, Punkt als Dezimaltrennzeichen. Stückzahlen ganzzahlig. Optional `note` und `event_key` (32 kleine Hex-Zeichen, einmalig pro Buchungsereignis) für Schreibaktionen. Ohne Schlüssel entsteht pro Aufruf ein neuer Auftrag; die Automation selbst muss wiederholte Auslöser verhindern.
+Alle Aktionen benötigen `article_number`, optional `location_id`. Ohne Lagerort wird bei Schreibaktionen der Standardlagerort verwendet; fehlt dieser, muss die ID angegeben werden. Ein Lagerort bezeichnet genau einen Ort, nicht seine Unterbereiche. Bei `get_stock` ohne Ort werden alle Orte summiert. Verbrauch, Entsorgung und Umbuchung nutzen FEFO über die Bestandspositionen am Quellort; eine explizite Bestandspositions-ID beschränkt die Buchung. `set_stock` verlangt bei mehreren positiven Bestandspositionen eine eindeutige Positions-ID und unterstützt den optionalen Vergleichswert `expected`. Mengen in Basiseinheiten, maximal drei Nachkommastellen, Punkt oder Komma als Dezimaltrennzeichen (z. B. `quantity: 0.25` oder `quantity: "0,25"`). Auch Stückartikel erlauben Bruchteile. Optional `note` und `event_key` (32 kleine Hex-Zeichen, einmalig pro Buchungsereignis) für Schreibaktionen. Ohne Schlüssel entsteht pro Aufruf ein neuer Auftrag; die Automation selbst muss wiederholte Auslöser verhindern.
 
 ```yaml
 action: dodena_home_inventory.get_stock
@@ -93,7 +95,7 @@ Kein automatischer Kauf oder E-Mail-Versand. Amazon verwendet einen experimentel
 
 ## Tests / Entwicklungsstatus
 
-`python -m unittest discover -s tests -v` (SQLAlchemy erforderlich), `node tests/test_frontend.mjs`. Optional: `python tests/browser_smoke.py` (Playwright und Chromium; simulierte HA-WebSocket-Antworten). SQLite-CRUD-Tests ersetzen weder einen echten MariaDB-Migrationstest noch einen HA-Laufzeittest. GitHub Actions führt lokale Quellcodeprüfungen aus. Live-Shop-Tests und Marketplace-Freigabe stehen aus.
+`python -m unittest discover -s tests -v` (SQLAlchemy und qrcode==8.2 erforderlich), `node tests/test_frontend.mjs`. Optional: `python tests/browser_smoke.py` (Playwright und Chromium; simulierte HA-WebSocket-Antworten). SQLite-CRUD-Tests ersetzen weder einen echten MariaDB-Migrationstest noch einen HA-Laufzeittest. GitHub Actions führt Quellcodeprüfungen und den simulierten Chromium-Oberflächentest aus. Live-Shop-Tests und Marketplace-Freigabe stehen aus.
 
 Fehlerberichte: https://github.com/grchb-82/dodena_home_inventory/issues
 
@@ -106,7 +108,48 @@ Unter **Automatisierung → Regel hinzufügen** eine HA-Entität, einen optional
 - Verbrauch, Wareneingang, Bestandssetzung, Umbuchung und Entsorgung nutzen die vorhandene transaktionssichere Buchungslogik, inklusive FEFO und Buchungsschlüsseln.
 - Kein Startauslöser, keine reine Attributänderung, kein Wechsel von oder zu `unknown`/`unavailable`. Ausfallzeiten werden nicht rückwirkend verarbeitet.
 - Beim Speichern wird der Standardlagerort aufgelöst und fest gespeichert. Bei MHD-/Chargenpflicht feste Werte angeben; dynamische Werte und komplexe Trigger weiterhin über native HA-Automationen konfigurieren.
-- Regeln werden in der HA-eigenen Storage-Datei `dodena_home_inventory.rules.<entry_id>` gespeichert. HA-Konfiguration zusätzlich zu MariaDB sichern. Schema 11 bleibt unverändert.
+- Regeln werden in der HA-eigenen Storage-Datei `dodena_home_inventory.rules.<entry_id>` gespeichert. HA-Konfiguration zusätzlich zu MariaDB sichern. Die Regelspeicherung benötigt keine eigene MariaDB-Tabelle.
 - Letztes Ergebnis ist bis zum Neustart abrufbar (Aktualisieren); erfolgreiche Bewegungen bleiben dauerhaft im Bestandsjournal. Fehler werden protokolliert, nicht automatisch wiederholt. Deaktivieren/Löschen verhindert noch nicht gestartete Buchungen; bereits laufende Buchungen können abgeschlossen werden.
 - Eigene Inventory-Entitäten sind als Auslöser gesperrt. Indirekte Automationskreise und parallel erstellte HA-Automationen selbst vermeiden.
 - Die Integration liefert das Regal-Icon in 256/512 px und für den Panel-Header mit transparentem Hintergrund.
+
+
+## Barcode, QR und NFC (v0.1.13)
+
+Im Bereich Barcode/NFC einen Artikel oder Lagerort wählen und eine Kennung zuordnen. Mehrere Kennungen pro Ziel sind möglich. EAN-8, EAN-13 und UPC-A werden anhand ihrer Prüfziffer validiert; UPC-A wird als EAN-13 mit führender Null gespeichert. Vorhandene gültige Artikelbarcodes bleiben auffindbar. Ungültige historische Freitextwerte werden nicht automatisch verändert. Ein Barcode identifiziert nur Artikel.
+
+- QR-Kennungen werden lokal erzeugt und als Etikett gedruckt. NFC-Tags können mit vorhandenen HA-Tag-IDs verknüpft werden. QR-/NFC-Kennungen verwenden den HA-Tag-Link `https://www.home-assistant.io/tag/<id>`.
+- USB-/Bluetooth-Scanner mit Tastaturemulation: Kennung in das Suchfeld scannen. Enter identifiziert nur, es bucht nichts. Kamera-Scan setzt einen unterstützten Browser mit BarcodeDetector, Kamerazugriff und sicherem Kontext voraus. Nicht alle Browser unterstützen diese Funktion.
+- Alternativ QR/NFC mit der HA Companion App lesen und den letzten HA-Tag im geöffneten Panel ausdrücklich übernehmen. Der letzte Tag ist ein gemeinsames, kurzzeitig verfügbares HA-Ereignis, keine gerätespezifische Zuordnung. Vor dem Buchen Ziel und Menge prüfen.
+- Verbrauch, Wareneingang oder Umbuchung auswählen und ausdrücklich bestätigen. Unbekannte Kennungen setzen die Auswahl zurück. Keine automatische Bestandsbuchung allein aufgrund eines Scans.
+- QR-Erstellung erfolgt lokal mit der zusätzlichen Abhängigkeit `qrcode==8.2`; keine externe EAN-Produktdatenbank. Schema 12 ergänzt die Tabelle `identifiers`.
+
+## Datenbankschutz und Upgrade (v0.1.13)
+
+Vor dem Update die MariaDB-Datenbanken und die HA-Konfiguration sichern. Der Recorder und Home Inventory müssen unterschiedliche Datenbankbenutzer verwenden. Der Inventory-Benutzer darf ausschließlich Rechte auf die Datenbank `dodena_home_inventory` besitzen.
+
+Beispiel für die **zusätzlichen** MariaDB-App-Einträge (Recorder-Einträge beibehalten, eigenes starkes Passwort verwenden):
+
+```yaml
+databases:
+  - dodena_home_inventory
+logins:
+  - username: dodena_home_inventory
+    password: "EIGENES_STARKES_PASSWORT"
+rights:
+  - username: dodena_home_inventory
+    database: dodena_home_inventory
+```
+
+Als Inventory-Benutzer lassen sich die wirksamen Rechte lesend prüfen:
+
+```sql
+SELECT CURRENT_USER();
+SHOW GRANTS FOR CURRENT_USER;
+```
+
+Die Ausgabe kann Authentifizierungsinformationen enthalten; nicht öffentlich teilen. Historische Rechte können in MariaDB weiterhin bestehen, auch wenn sie aus der App-Konfiguration entfernt wurden. Im Zweifel einen neuen separaten Benutzer anlegen. Unter Einstellungen → Geräte & Dienste → DODENA Home Inventory → Neu konfigurieren lassen sich Benutzer und Passwort ändern, ohne den Integrationseintrag oder seine Regeln zu löschen.
+
+Vor Initialisierung und Migration prüft `database_guard.py` die ausgewählte Datenbank, den effektiven Benutzer, direkte Rechte, sichtbare Datenbanken, vorhandene Tabellen, Schema-Kennung, Speicher-Engine, Trigger und datenbankübergreifende Fremdschlüssel. Unsichere oder unbekannte Strukturen werden abgelehnt, nicht automatisch repariert. Keine Änderung fremder Tabellen oder Datenbankrechte. Die offizielle MariaDB-App verwendet konventionelle Datenbank-Grants; unmaskierte Unterstriche können dabei als Platzhalter wirken. Der Guard prüft zusätzlich sichtbare Datenbanken. Explizit maskierte Unterstriche sind strenger. Rechteänderungen erfordern eine erneute Prüfung durch Neustart.
+
+Die Schutzprüfung ist keine Sandbox für HA-Custom-Integrationen. Sie ersetzt weder Backups noch einen vollständigen Security-Audit. Details: [SECURITY.md](SECURITY.md).

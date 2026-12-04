@@ -24,7 +24,7 @@ def make_command(name):
         except ValueError as exc:
             connection.send_error(msg['id'], 'invalid_rule', str(exc))
         except Exception:
-            _LOGGER.exception('Rule operation failed')
+            _LOGGER.error('Rule operation failed')
             connection.send_error(msg['id'], 'rule_error', 'Regel konnte nicht verarbeitet werden.')
         else:
             connection.send_result(msg['id'], result)

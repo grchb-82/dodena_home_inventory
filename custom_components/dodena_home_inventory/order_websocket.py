@@ -22,7 +22,7 @@ def make_command(name,fn,write=False,actor=False):
             result=await hass.async_add_executor_job(fn,*args)
         except ValueError as exc: connection.send_error(msg['id'],'invalid_order',str(exc))
         except Exception:
-            _LOGGER.exception('Order operation failed')
+            _LOGGER.error('Order operation failed')
             connection.send_error(msg['id'],'inventory_error','Bestellstatus unklar. Vor Wiederholung aktualisieren.')
         else:
             connection.send_result(msg['id'],result)

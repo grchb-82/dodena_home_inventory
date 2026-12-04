@@ -1,6 +1,7 @@
 """Transactional manual stock movements."""
 from decimal import Decimal, InvalidOperation
 from sqlalchemy import text
+from .quantities import decimal_input
 
 
 def list_stock(engine):
@@ -13,16 +14,10 @@ def list_stock(engine):
 
 
 def book_stock(engine, product_id, amount, event_key):
-    try:
-        delta=Decimal(amount)
-        if not delta.is_finite() or not delta or abs(delta)>Decimal('999999999.999') or delta!=delta.quantize(Decimal('.001')):
-            raise ValueError()
-    except (InvalidOperation, ValueError):
-        raise ValueError('Ungültige Menge (maximal drei Nachkommastellen).') from None
+    delta = decimal_input(amount, maximum='999999999.999', zero=False, signed=True)
     with engine.begin() as c:
         p=c.execute(text('SELECT id,unit,default_location_id,expiration_tracking,batch_tracking FROM products WHERE id=:id AND active=TRUE FOR UPDATE'),{'id':product_id}).mappings().first()
         if not p: raise ValueError('Aktiver Artikel nicht gefunden.')
-        if p['unit'] in ('pcs','Stück','Stk.') and delta!=delta.to_integral_value(): raise ValueError('Stückzahl muss ganzzahlig sein.')
         if c.execute(text('SELECT id FROM stock_movements WHERE event_key=:key'),{'key':event_key}).first(): return {'ok':True}
         if p['expiration_tracking'] or p['batch_tracking']: raise ValueError('MHD-/Chargenartikel benötigen die spätere Chargenverwaltung.')
         loc=p['default_location_id']

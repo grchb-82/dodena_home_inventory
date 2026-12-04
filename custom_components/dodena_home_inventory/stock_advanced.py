@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 import re
 from sqlalchemy import text
+from .quantities import decimal_input
 
 MAX = Decimal('99999999999.999')
 
@@ -23,11 +24,8 @@ def ident(v):
     return v
 
 def qty(v, unit, zero=False):
-    try:
-        d=Decimal(str(v))
-        if not d.is_finite() or d<0 or (not zero and not d) or d>MAX or d!=d.quantize(Decimal('.001')) or (unit in ('pcs','Stück','Stk.') and d!=d.to_integral_value()): raise ValueError()
-    except (ValueError,InvalidOperation): raise ValueError('Ungültige Menge (maximal drei Nachkommastellen; Stück ganzzahlig).') from None
-    return d
+    return decimal_input(v, zero=zero)
+
 
 def clean(v,n):
     if not isinstance(v,str) or len(v)>n or any(ord(x)<32 for x in v): raise ValueError('Ungültiger Text.')

@@ -4,6 +4,7 @@ from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .database import initialize, snapshot
+from .database_guard import DatabaseSafetyError
 from .panel import register_panel, remove_panel
 from .websocket import register as register_websocket
 from .services import register as register_services
@@ -24,13 +25,15 @@ class InventoryCoordinator(DataUpdateCoordinator):
         try:
             return await self.hass.async_add_executor_job(snapshot, self.engine)
         except Exception as exc:
-            raise UpdateFailed('Inventory database unavailable') from exc
+            raise UpdateFailed('Inventory database unavailable') from None
 
 async def async_setup_entry(hass, entry):
     try:
         engine = await hass.async_add_executor_job(initialize, entry.data)
+    except DatabaseSafetyError as exc:
+        raise ConfigEntryNotReady(str(exc)) from None
     except Exception as exc:
-        raise ConfigEntryNotReady('Inventory database initialization failed: ' + type(exc).__name__) from exc
+        raise ConfigEntryNotReady('Inventory database initialization failed: ' + type(exc).__name__) from None
     coordinator = InventoryCoordinator(hass, entry, engine)
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -41,6 +44,13 @@ async def async_setup_entry(hass, entry):
             coordinator.rule_manager = RuleManager(hass, entry, coordinator)
             await coordinator.rule_manager.start()
             await register_panel(hass)
+            from homeassistant.core import callback
+            @callback
+            def capture_tag(event):
+                tag = event.data.get("tag_id")
+                if isinstance(tag, str) and len(tag) <= 100:
+                    coordinator.last_inventory_tag = {"code": tag, "time": event.time_fired.isoformat()}
+            entry.async_on_unload(hass.bus.async_listen("tag_scanned", capture_tag))
         except Exception:
             if hasattr(coordinator, "rule_manager"):
                 await coordinator.rule_manager.stop()

@@ -3,6 +3,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit, unquote
 from sqlalchemy import text
+from .quantities import decimal_input
 
 SHOP = 'Amazon Deutschland'
 SITE = 'https://www.amazon.de'
@@ -65,7 +66,7 @@ def save_offer(engine,data,shop="amazon"):
     product=data.get('product_id'); offer=data.get('id'); raw=data.get('asin','')
     if type(product) is not int or product<1 or (offer is not None and (type(offer) is not int or offer<1)) or not isinstance(raw,str): raise ValueError('Ungültige Artikelzuordnung.')
     asin=asin_from(raw) if shop=="amazon" else kaufland_id(raw)
-    try: pack=Decimal(str(data.get('pack_size'))); price=Decimal(str(data['price'])) if data.get('price') not in ('',None) else None
+    try: pack=decimal_input(data.get('pack_size'), maximum='999999999.999', zero=False); price=decimal_input(data['price'], places=2, maximum='999999999.99') if data.get('price') not in ('',None) else None
     except (InvalidOperation,ValueError): raise ValueError('Ungültige Verpackungsgröße oder Preis.') from None
     if not pack.is_finite() or not 0<pack<=Decimal('999999999.999') or pack!=pack.quantize(Decimal('.001')): raise ValueError('Verpackungsgröße muss positiv sein (max. 3 Nachkommastellen).')
     if price is not None and (not price.is_finite() or not 0<=price<=Decimal('999999999.99') or price!=price.quantize(Decimal('.01'))): raise ValueError('Ungültiger Packungspreis.')

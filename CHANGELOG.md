@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.13
+- Barcode-, QR- und NFC-Zuordnungen für Artikel und Lagerorte; EAN-/UPC-Prüfziffern, lokale QR-Etiketten, Tastaturscanner und unterstützte Browser-Kamera.
+- Explizit bestätigte Bestandsbuchungen nach Scan, bestehende HA-Aktionen und Buchungsschlüssel wiederverwendet.
+- Dezimalmengen für alle Einheiten, Punkt und Komma, maximal drei Nachkommastellen; ganze Händlerpackungen bleiben erhalten.
+- Datenbankschutz vor Initialisierung und Migration, begrenzter Verbindungspool, redigierte Diagnosen und Zugangsdaten-Neukonfiguration.
+- Schema 12 ergänzt Kennungen; neue Abhängigkeit qrcode==8.2; Branding und MIT-Lizenz unverändert.
+- Erweiterte Sicherheits-, Mengen-, Migrations- und Browser-Regressionstests.
+
 ## 0.1.12
 - Grafische Bestandsregeln für HA-Zustandswechsel, persistente HA-Storage-Konfiguration, Aktivierung/Deaktivierung und letzte Ausführung.
 - Wiederverwendung des bestehenden Bestandsjournals, FEFO und Buchungsschlüsselschutz.
