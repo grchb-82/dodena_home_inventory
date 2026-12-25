@@ -6,8 +6,9 @@ from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from .const import DOMAIN
+from .article_search import find_articles
 from .events import booking_event
-from .stock_actions import OPERATIONS, run_action
+from .stock_actions import OPERATIONS, get_stock, run_action
 
 _LOGGER=logging.getLogger(__name__)
 def strict_id(value):
@@ -18,7 +19,10 @@ def strict_id(value):
 ID=strict_id
 BASE={vol.Required('article_number'):vol.All(str,vol.Length(min=1,max=50)),vol.Optional('location_id'):ID}
 
+QUERIES={'get_stock':get_stock,'find_articles':find_articles}
+
 def schema(name):
+    if name=='find_articles': return vol.Schema({vol.Required('name'):vol.All(str,vol.Length(min=1,max=100))})
     fields=dict(BASE)
     if name!='get_stock':
         fields.update({vol.Required('quantity'):vol.Any(str,int,float),vol.Optional('event_key'):vol.Match(r'^[a-f0-9]{32}$'),vol.Optional('note',default=''):str})
@@ -36,8 +40,8 @@ def register(hass):
             if len(entries)!=1: raise ServiceValidationError('DODENA Home Inventory nicht eindeutig verfügbar.')
             c=entries[0].runtime_data; data=dict(call.data)
             try:
+                if name in QUERIES: return await hass.async_add_executor_job(QUERIES[name],c.engine,data)
                 result=await hass.async_add_executor_job(run_action,c.engine,name,data,call.context.user_id or 'automation')
-                if name=='get_stock': return result
             except ValueError as exc: raise ServiceValidationError(str(exc)) from exc
             except Exception as exc:
                 _LOGGER.error('Inventory action failed')
@@ -45,5 +49,5 @@ def register(hass):
             booking_event(hass, result, call.context)
             await c.async_request_refresh()
         return run
-    for name in (*OPERATIONS,'get_stock'):
-        async_register_admin_service(hass,DOMAIN,name,handler(name),schema=schema(name),supports_response=SupportsResponse.ONLY if name=='get_stock' else SupportsResponse.NONE)
+    for name in (*OPERATIONS,*QUERIES):
+        async_register_admin_service(hass,DOMAIN,name,handler(name),schema=schema(name),supports_response=SupportsResponse.ONLY if name in QUERIES else SupportsResponse.NONE)

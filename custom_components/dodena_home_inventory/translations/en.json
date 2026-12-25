@@ -222,6 +222,16 @@
           "description": "Optional; default location (all locations for queries)."
         }
       }
+    },
+    "find_articles": {
+      "name": "Find articles",
+      "description": "Find active articles by name or brand and read their stock for each storage location.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "One or more words of the name or brand."
+        }
+      }
     }
   }
 }

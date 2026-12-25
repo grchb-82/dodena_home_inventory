@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.16
+- Neue HA-Aktion `find_articles`: aktive Artikel nach Name oder Marke suchen, mit Bestand je Lagerort, Standardlagerort und nächstem Haltbarkeitsdatum.
+
 ## 0.1.15
 - Kamera unabhängig von BarcodeDetector, lokaler ZXing-JS-Fallback für EAN/UPC/QR, Kameraauswahl und Freigabe.
 - dm-Angebote, MCP-Katalog und bestätigter Artikelimport, Preiszeitstempel, experimentelle Filialauskunft und Shopping Connector v0.3.0.

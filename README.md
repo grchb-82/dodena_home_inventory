@@ -2,7 +2,7 @@
 
 ![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.15**, Schema 13.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.16**, Schema 13.
 
 ## Funktionen
 
@@ -78,8 +78,9 @@ data:
 | `transfer` | `quantity`, `destination_id`, optional `inventory_id` |
 | `dispose` | `quantity`, optional `inventory_id` |
 | `get_stock` | keine Mengenangabe, Antwortvariable erforderlich |
+| `find_articles` | nur `name`, Antwortvariable erforderlich |
 
-Alle Aktionen benötigen `article_number`, optional `location_id`. Ohne Lagerort wird bei Schreibaktionen der Standardlagerort verwendet; fehlt dieser, muss die ID angegeben werden. Ein Lagerort bezeichnet genau einen Ort, nicht seine Unterbereiche. Bei `get_stock` ohne Ort werden alle Orte summiert. Verbrauch, Entsorgung und Umbuchung nutzen FEFO über die Bestandspositionen am Quellort; eine explizite Bestandspositions-ID beschränkt die Buchung. `set_stock` verlangt bei mehreren positiven Bestandspositionen eine eindeutige Positions-ID und unterstützt den optionalen Vergleichswert `expected`. Mengen in Basiseinheiten, maximal drei Nachkommastellen, Punkt oder Komma als Dezimaltrennzeichen (z. B. `quantity: 0.25` oder `quantity: "0,25"`). Auch Stückartikel erlauben Bruchteile. Optional `note` und `event_key` (32 kleine Hex-Zeichen, einmalig pro Buchungsereignis) für Schreibaktionen. Ohne Schlüssel entsteht pro Aufruf ein neuer Auftrag; die Automation selbst muss wiederholte Auslöser verhindern.
+Alle Aktionen außer `find_articles` benötigen `article_number`, optional `location_id`. Ohne Lagerort wird bei Schreibaktionen der Standardlagerort verwendet; fehlt dieser, muss die ID angegeben werden. Ein Lagerort bezeichnet genau einen Ort, nicht seine Unterbereiche. Bei `get_stock` ohne Ort werden alle Orte summiert. Verbrauch, Entsorgung und Umbuchung nutzen FEFO über die Bestandspositionen am Quellort; eine explizite Bestandspositions-ID beschränkt die Buchung. `set_stock` verlangt bei mehreren positiven Bestandspositionen eine eindeutige Positions-ID und unterstützt den optionalen Vergleichswert `expected`. Mengen in Basiseinheiten, maximal drei Nachkommastellen, Punkt oder Komma als Dezimaltrennzeichen (z. B. `quantity: 0.25` oder `quantity: "0,25"`). Auch Stückartikel erlauben Bruchteile. Optional `note` und `event_key` (32 kleine Hex-Zeichen, einmalig pro Buchungsereignis) für Schreibaktionen. Ohne Schlüssel entsteht pro Aufruf ein neuer Auftrag; die Automation selbst muss wiederholte Auslöser verhindern.
 
 ```yaml
 action: dodena_home_inventory.get_stock
@@ -88,7 +89,16 @@ data:
 response_variable: inventory_result
 ```
 
-Die Antwort enthält `quantity` als Dezimalzeichenkette, `unit` und `lots`. Beispiel im Template: `{{ inventory_result.quantity | float }}`. Kein Shop-Kauf wird durch diese Aktionen ausgelöst.
+`find_articles` sucht aktive Artikel nach Wörtern aus Name oder Marke und ändert nichts. Ganze Wörter zählen vor einfachen Ein- und Mehrzahlformen und Teilen zusammengesetzter Wörter: „Batterie“ findet „Batterien AA“, „Pulver“ findet „Waschpulver“. Die Antwort enthält höchstens zehn `articles` mit Bestand, Beständen je Lagerort, Standardlagerort und nächstem Haltbarkeitsdatum sowie die Trefferzahl `total`. DODENA AKUDIKO nutzt die Aktion für Fragen nach dem Vorrat.
+
+```yaml
+action: dodena_home_inventory.find_articles
+data:
+  name: Waschpulver
+response_variable: search_result
+```
+
+Die Antwort von `get_stock` enthält `quantity` als Dezimalzeichenkette, `unit` und `lots`. Beispiel im Template: `{{ inventory_result.quantity | float }}`. Kein Shop-Kauf wird durch diese Aktionen ausgelöst.
 
 ## Beschaffung und Datenschutz
 

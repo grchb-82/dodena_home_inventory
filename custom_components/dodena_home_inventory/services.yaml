@@ -150,3 +150,9 @@ get_stock:
       required: false
       selector:
         text: {}
+find_articles:
+  fields:
+    name:
+      required: true
+      selector:
+        text: {}

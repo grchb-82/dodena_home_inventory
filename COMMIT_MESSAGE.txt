@@ -1,8 +1,5 @@
-Release v0.1.15 – Local Camera Scanner, dm Integration and Settings
+feat: find articles by name
 
-- Decouple camera access from native BarcodeDetector and bundle a local ZXing decoder
-- Add user-confirmed dm catalogue import, offer prices, experimental store lookup and cart handoff
-- Add persistent inventory preferences and configurable forecasting and expiry windows
-- Migrate schema 12 to 13 additively and retain dedicated database guard protections
-- Preserve existing stock, order, automation and retailer workflows where unaffected
-- Add third-party license notices, support contact and regression coverage
+- Add the read-only action find_articles, which searches active articles by name or brand
+- Return stock for each storage location, the default location and the next expiry date
+- Provide the basis for questions about the household stock with DODENA AKUDIKO

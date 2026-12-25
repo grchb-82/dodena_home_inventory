@@ -222,6 +222,16 @@
           "description": "Optional; ohne Angabe Standardlagerort (Abfrage: alle Lagerorte)."
         }
       }
+    },
+    "find_articles": {
+      "name": "Artikel suchen",
+      "description": "Aktive Artikel nach Namen oder Marke suchen und ihren Bestand je Lagerort lesen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Ein oder mehrere Wörter aus Name oder Marke."
+        }
+      }
     }
   }
 }
