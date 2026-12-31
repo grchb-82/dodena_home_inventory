@@ -40,7 +40,7 @@ class DodenaInventoryPanel extends HTMLElement {
  case 'automation':return rulesContent(this)+automationContent(this);
  case 'scan':return scanContent(this);
  case 'stats':return statisticsContent(this);
- case 'settings':return settingsContent(this)+`<div class="card"><h2>System</h2><div class="line">Version <strong>0.1.16</strong></div><div class="line">Datenbank <strong>MariaDB</strong></div><div class="line">Oberfläche <strong>Alpha · teilweise live</strong></div><p>Support: <a href="mailto:support@dodena.de">support@dodena.de</a></p><p>Die Datenbanksensoren bleiben aktiv. Das Zurücksetzen betrifft ausschließlich Beispieldaten.</p><button id="reset">${icon('restart')} Beispieldaten zurücksetzen</button></div>`;}}
+ case 'settings':return settingsContent(this)+`<div class="card"><h2>System</h2><div class="line">Version <strong>0.1.17</strong></div><div class="line">Datenbank <strong>MariaDB</strong></div><div class="line">Oberfläche <strong>Alpha · teilweise live</strong></div><p>Support: <a href="mailto:support@dodena.de">support@dodena.de</a></p><p>Die Datenbanksensoren bleiben aktiv. Das Zurücksetzen betrifft ausschließlich Beispieldaten.</p><button id="reset">${icon('restart')} Beispieldaten zurücksetzen</button></div>`;}}
 
  formatQty(v){return formatQuantity(v,this._hass);}
  formatMoney(v){return formatMoney(v,this._hass);}

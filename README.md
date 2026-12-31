@@ -2,7 +2,7 @@
 
 ![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.16**, Schema 13.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.17**, Schema 13.
 
 ## Funktionen
 
@@ -89,7 +89,9 @@ data:
 response_variable: inventory_result
 ```
 
-`find_articles` sucht aktive Artikel nach Wörtern aus Name oder Marke und ändert nichts. Ganze Wörter zählen vor einfachen Ein- und Mehrzahlformen und Teilen zusammengesetzter Wörter: „Batterie“ findet „Batterien AA“, „Pulver“ findet „Waschpulver“. Die Antwort enthält höchstens zehn `articles` mit Bestand, Beständen je Lagerort, Standardlagerort und nächstem Haltbarkeitsdatum sowie die Trefferzahl `total`. DODENA AKUDIKO nutzt die Aktion für Fragen nach dem Vorrat.
+`find_articles` sucht aktive Artikel nach Wörtern aus Name oder Marke und ändert nichts. Ganze Wörter zählen vor einfachen Ein- und Mehrzahlformen und Teilen zusammengesetzter Wörter: „Batterie“ findet „Batterien AA“, „Pulver“ findet „Waschpulver“. Ob zusammen oder getrennt geschrieben, spielt keine Rolle: „Spülmaschinentabs“ findet „Spülmaschinen-Tabs“. Passt kein Artikel, zählt auch ein leicht verhörter Name wie „Spielmaschinentabs“, sofern nur ein Artikel klar gemeint sein kann und die Zahlen im Namen gleich sind.
+
+Die Antwort enthält höchstens zehn `articles` mit Bestand, Beständen je Lagerort, Standardlagerort und nächstem Haltbarkeitsdatum sowie die Trefferzahl `total`. Ist `articles` leer, stehen unter `similar` bis zu drei Artikel mit ähnlichem Namen; ob einer davon gemeint war, muss erst nachgefragt werden. DODENA AKUDIKO nutzt die Aktion für Fragen nach dem Vorrat und für Buchungen.
 
 ```yaml
 action: dodena_home_inventory.find_articles

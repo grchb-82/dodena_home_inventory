@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.17
+- `find_articles` liefert den Namen des Lagerorts statt seiner internen Kennung.
+- `find_articles` findet Artikel unabhängig davon, ob ihr Name zusammen oder getrennt geschrieben ist, und leicht verhörte Namen, wenn nur ein Artikel klar gemeint sein kann.
+- Neues Antwortfeld `similar` mit bis zu drei Artikeln ähnlichen Namens, wenn keiner gefunden wurde.
+
 ## 0.1.16
 - Neue HA-Aktion `find_articles`: aktive Artikel nach Name oder Marke suchen, mit Bestand je Lagerort, Standardlagerort und nächstem Haltbarkeitsdatum.
 

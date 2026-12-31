@@ -1,5 +1,6 @@
-feat: find articles by name
+fix: find articles that are misheard and name their storage location (v0.1.17)
 
-- Add the read-only action find_articles, which searches active articles by name or brand
-- Return stock for each storage location, the default location and the next expiry date
-- Provide the basis for questions about the household stock with DODENA AKUDIKO
+- Return the name of a storage location from find_articles instead of its internal key
+- Find articles no matter whether their name is written together or apart
+- Accept a slightly misheard name if only one article can be meant and the numbers are the same
+- Name up to three similar articles in the new response field similar if none was found
