@@ -2,7 +2,7 @@
 
 ![Home Inventory](assets/home-inventory.png)
 
-Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.17**, Schema 13.
+Lokale Bestandsverwaltung für Home Assistant mit MariaDB. **Alpha v0.1.18**, Schema 13.
 
 ## Funktionen
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.18
+- Der Filter „Lagerbereich“ der Statistik zeigt die Namen der Lagerorte statt ihrer internen Kennungen.
+
 ## 0.1.17
 - `find_articles` liefert den Namen des Lagerorts statt seiner internen Kennung.
 - `find_articles` findet Artikel unabhängig davon, ob ihr Name zusammen oder getrennt geschrieben ist, und leicht verhörte Namen, wenn nur ein Artikel klar gemeint sein kann.

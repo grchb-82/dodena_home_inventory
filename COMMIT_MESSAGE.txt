@@ -1,6 +1,3 @@
-fix: find articles that are misheard and name their storage location (v0.1.17)
+fix: show the names of storage locations in the statistics filter (v0.1.18)
 
-- Return the name of a storage location from find_articles instead of its internal key
-- Find articles no matter whether their name is written together or apart
-- Accept a slightly misheard name if only one article can be meant and the numbers are the same
-- Name up to three similar articles in the new response field similar if none was found
+- List storage locations by name instead of their internal key in the filter "Lagerbereich"

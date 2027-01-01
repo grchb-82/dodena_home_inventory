@@ -91,7 +91,9 @@ def get_statistics(engine, filters, zone_name, now=None, preferences=None):
             # Keep timestamp predicates sargable in MariaDB.
             return f'{column} >= FROM_UNIXTIME(:{bound})' if mysql else f'{timestamp(column)} >= :{bound}'
         products = read_rows(conn, 'SELECT id,name,article_number,unit,active,category_id,default_location_id,min_stock,target_stock FROM products ORDER BY name,id')
-        locations = read_rows(conn, 'SELECT id,name,parent_id FROM locations')
+        # Newer locations keep an internal key in "name" and their readable name in "display_name".
+        locations = [{'id': r['id'], 'name': r.get('display_name') or r['name'], 'parent_id': r['parent_id']}
+                     for r in read_rows(conn, 'SELECT * FROM locations')]
         categories = read_rows(conn, 'SELECT id,name,parent_id FROM categories')
         location_ids = descendants(locations, filters.get('location_id'))
         category_ids = descendants(categories, filters.get('category_id'))

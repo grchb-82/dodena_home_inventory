@@ -23,7 +23,7 @@ class Client:
         body = {'jsonrpc':'2.0','method':method}
         if params is not None: body['params'] = params
         if not notify: body['id'] = self.counter
-        headers = {'Accept':'application/json, text/event-stream','Content-Type':'application/json','User-Agent':'DODENA Home Inventory/0.1.17'}
+        headers = {'Accept':'application/json, text/event-stream','Content-Type':'application/json','User-Agent':'DODENA Home Inventory/0.1.18'}
         if method != 'initialize': headers['MCP-Protocol-Version'] = self.version
         if self.session: headers['MCP-Session-Id'] = self.session
         req = urllib.request.Request(URL, json.dumps(body).encode(), headers, method='POST')
@@ -53,7 +53,7 @@ class Client:
             return msg['result']
 
     def connect(self):
-        result = self.request('initialize', {'protocolVersion':self.version,'capabilities':{},'clientInfo':{'name':'DODENA Home Inventory','version':'0.1.17'}})
+        result = self.request('initialize', {'protocolVersion':self.version,'capabilities':{},'clientInfo':{'name':'DODENA Home Inventory','version':'0.1.18'}})
         if result.get('protocolVersion') != self.version: raise ValueError('MCP-Protokoll nicht unterstützt.')
         self.request('notifications/initialized',notify=True)
 
